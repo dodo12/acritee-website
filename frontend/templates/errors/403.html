@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accès interdit (403) — ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Source Sans 3', sans-serif;
+      background: linear-gradient(135deg, #1a0a0a 0%, #2e0a0a 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: white;
+      text-align: center;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+    .error-code {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(6rem, 20vw, 12rem);
+      font-weight: 700;
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(229,62,62,0.4);
+      line-height: 1;
+      margin-bottom: 1rem;
+    }
+    .error-icon { font-size: 4rem; margin-bottom: 1.5rem; display: block; }
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      color: white;
+      margin-bottom: 1rem;
+    }
+    p {
+      color: rgba(255,255,255,0.6);
+      font-size: 1.1rem;
+      max-width: 480px;
+      line-height: 1.8;
+      margin-bottom: 2.5rem;
+    }
+    .btn-group { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.8rem 1.75rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.25s;
+      border: 2px solid transparent;
+    }
+    .btn-primary { background: #22a362; color: white; border-color: #22a362; }
+    .btn-primary:hover { background: #155c38; transform: translateY(-2px); }
+    .btn-login { background: #1a78be; color: white; border-color: #1a78be; }
+    .btn-login:hover { background: #0e3d63; transform: translateY(-2px); }
+    .logo {
+      position: fixed; top: 1.5rem; left: 1.5rem;
+      display: flex; align-items: center; gap: 0.6rem; text-decoration: none;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #22a362, #1a78be);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .logo-name { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: white; }
+  </style>
+</head>
+<body>
+  <a href="/" class="logo">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-name">ACRITEE</span>
+  </a>
+  <span class="error-icon">🚫</span>
+  <div class="error-code">403</div>
+  <h1>Accès interdit</h1>
+  <p>
+    Vous n'avez pas les permissions nécessaires pour accéder à cette page.
+    Connectez-vous avec un compte autorisé ou retournez à l'accueil.
+  </p>
+  <div class="btn-group">
+    <a href="/auth/login" class="btn btn-login">🔐 Se connecter</a>
+    <a href="/" class="btn btn-primary">🏠 Accueil</a>
+  </div>
+</body>
+</html>

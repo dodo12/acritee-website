@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Événements — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+  <style>
+    .date-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 48px; height: 52px;
+      border-radius: 8px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .date-badge .day  { font-size: 1.2rem; line-height: 1; }
+    .date-badge .month{ font-size: 9px; text-transform: uppercase;
+                        letter-spacing: 0.06em; margin-top: 2px; }
+    .date-upcoming { background: #d4f5e5; color: #155c38; }
+    .date-past     { background: #f0f0f0; color: #888; }
+  </style>
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">📅 Événements</h1>
+        <p class="page-subtitle">Gérez les colloques, séminaires, ateliers et webinaires</p>
+      </div>
+      <a href="{{ url_for('admin.event_create') }}" class="btn btn-primary">
+        + Nouvel événement
+      </a>
+    </div>
+
+    <!-- Onglets À venir / Passés -->
+    <div class="filter-tabs">
+      <a href="{{ url_for('admin.events_list', tab='upcoming') }}"
+         class="filter-tab {{ 'active' if active_tab == 'upcoming' else '' }}">
+        📅 À venir
+        <span class="tab-count">
+          {{ events|selectattr('is_upcoming')|list|length if events else 0 }}
+        </span>
+      </a>
+      <a href="{{ url_for('admin.events_list', tab='past') }}"
+         class="filter-tab {{ 'active' if active_tab == 'past' else '' }}">
+        🗓 Passés
+      </a>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:5%;">Date</th>
+            <th style="width:32%;">Événement</th>
+            <th>Type</th>
+            <th>Lieu</th>
+            <th>Inscriptions</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if events %}
+            {% for evt in events %}
+              {% set is_past = evt.date < today if today is defined else False %}
+              <tr style="{{ 'opacity:0.7;' if is_past else '' }}">
+
+                <!-- Date -->
+                <td>
+                  <div class="date-badge {{ 'date-past' if is_past else 'date-upcoming' }}">
+                    <span class="day">{{ evt.date.strftime('%d') }}</span>
+                    <span class="month">{{ evt.date.strftime('%b %Y') }}</span>
+                  </div>
+                </td>
+
+                <!-- Titre -->
+                <td>
+                  <a href="{{ url_for('admin.event_edit', evt_id=evt.id) }}"
+                     class="cell-link">
+                    {{ evt.title[:50] }}{% if evt.title|length > 50 %}…{% endif %}
+                  </a>
+                  <div class="cell-sub">
+                    🕐 {{ evt.time or '09h00' }}
+                    {% if evt.end_date %}
+                      → {{ evt.end_date.strftime('%d/%m/%Y') }}
+                    {% endif %}
+                    {% if evt.domain %}
+                      · {{ evt.domain }}
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Type -->
+                <td>
+                  <span class="badge badge-{{
+                    'blue'  if evt.event_type == 'colloque'
+                    else 'gold'  if evt.event_type == 'webinaire'
+                    else 'green' }}">
+                    {{ evt.type_label }}
+                  </span>
+                </td>
+
+                <!-- Lieu -->
+                <td class="cell-muted" style="font-size:0.78rem;">
+                  {% if evt.is_online %}
+                    🌐 En ligne
+                  {% else %}
+                    📍 {{ evt.location or '—' }}
+                  {% endif %}
+                </td>
+
+                <!-- Inscriptions -->
+                <td>
+                  {% if evt.registration_open and not is_past %}
+                    <div style="font-size:0.78rem;">
+                      {% if evt.max_participants %}
+                        <div style="display:flex;align-items:center;gap:0.5rem;">
+                          <div style="flex:1;background:#e0e0e0;border-radius:10px;
+                                      height:6px;overflow:hidden;min-width:60px;">
+                            <div style="height:100%;border-radius:10px;
+                                        background:#22a362;
+                                        width:{{ [(evt.current_registered or 0) / evt.max_participants * 100, 100]|min|round }}%;">
+                            </div>
+                          </div>
+                          <span style="font-weight:600;color:#1c1c1c;">
+                            {{ evt.current_registered or 0 }}/{{ evt.max_participants }}
+                          </span>
+                        </div>
+                      {% else %}
+                        <span style="color:#22a362;font-weight:600;">✅ Ouvert</span>
+                      {% endif %}
+                    </div>
+                  {% elif is_past %}
+                    <span class="cell-muted">Terminé</span>
+                  {% else %}
+                    <span style="color:#e53e3e;font-weight:600;">Fermé</span>
+                  {% endif %}
+                </td>
+
+                <!-- Statut -->
+                <td>
+                  <div style="display:flex;flex-direction:column;gap:0.3rem;">
+                    <span class="badge {{ 'badge-green' if evt.is_published else 'badge-gray' }}">
+                      {{ '🌐 Publié' if evt.is_published else '📝 Masqué' }}
+                    </span>
+                    {% if evt.is_featured %}
+                      <span class="badge badge-gold">⭐ Une</span>
+                    {% endif %}
+                    {% if evt.is_free %}
+                      <span class="badge badge-green">🆓 Gratuit</span>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Actions -->
+                <td>
+                  <div class="action-btns">
+                    <a href="{{ url_for('public.event_detail', event_id=evt.id) }}"
+                       target="_blank" class="btn-icon" title="Voir">👁</a>
+                    <a href="{{ url_for('admin.event_edit', evt_id=evt.id) }}"
+                       class="btn-icon" title="Modifier">✏️</a>
+                    {% if evt.flyer %}
+                      <a href="{{ url_for('static', filename='images/uploads/' ~ evt.flyer) }}"
+                         target="_blank" class="btn-icon" title="Voir le flyer">📄</a>
+                    {% endif %}
+                    <form method="POST"
+                          action="{{ url_for('admin.event_delete', evt_id=evt.id) }}"
+                          onsubmit="return confirm('Supprimer cet événement ?');"
+                          style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn-icon btn-danger"
+                              title="Supprimer">🗑</button>
+                    </form>
+                  </div>
+                </td>
+
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="empty-row">
+                <div class="empty-state">
+                  <span>📅</span>
+                  <p>Aucun événement trouvé.</p>
+                  <a href="{{ url_for('admin.event_create') }}"
+                     class="btn btn-primary btn-sm">
+                    Créer le premier événement
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      {% if pagination and pagination.pages > 1 %}
+        <div class="table-pagination">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.events_list', page=pagination.prev_num,
+                       tab=active_tab) }}" class="page-btn">‹</a>
+          {% endif %}
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                             left_current=2, right_current=2) %}
+            {% if p %}
+              <a href="{{ url_for('admin.events_list', page=p, tab=active_tab) }}"
+                 class="page-btn {{ 'active' if p == pagination.page else '' }}">{{ p }}</a>
+            {% else %}
+              <span class="page-btn disabled">…</span>
+            {% endif %}
+          {% endfor %}
+          {% if pagination.has_next %}
+            <a href="{{ url_for('admin.events_list', page=pagination.next_num,
+                       tab=active_tab) }}" class="page-btn">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

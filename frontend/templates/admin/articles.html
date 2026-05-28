@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Articles — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">📰 Articles</h1>
+        <p class="page-subtitle">Gérez les articles du blog et les actualités</p>
+      </div>
+      <a href="{{ url_for('admin.article_create') }}" class="btn btn-primary">
+        + Nouvel article
+      </a>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Filtres statut -->
+    <div class="filter-tabs">
+      {% for val, label, count in [
+        ('all',       'Tous',       articles|length if articles else 0),
+        ('published', 'Publiés',    articles|selectattr('status','eq','published')|list|length if articles else 0),
+        ('draft',     'Brouillons', articles|selectattr('status','eq','draft')|list|length if articles else 0),
+        ('archived',  'Archivés',   articles|selectattr('status','eq','archived')|list|length if articles else 0),
+      ] %}
+        <a href="{{ url_for('admin.articles_list', status=val) }}"
+           class="filter-tab {{ 'active' if active_status == val else '' }}">
+          {{ label }}
+          <span class="tab-count">{{ count }}</span>
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:40%;">Titre</th>
+            <th>Catégorie</th>
+            <th>Auteur</th>
+            <th>Statut</th>
+            <th>Vues</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if articles %}
+            {% for art in articles %}
+              <tr>
+                <td>
+                  <div class="cell-title">
+                    {% if art.is_featured %}
+                      <span class="featured-star" title="Mis en avant">⭐</span>
+                    {% endif %}
+                    <a href="{{ url_for('admin.article_edit', art_id=art.id) }}"
+                       class="cell-link">
+                      {{ art.title[:60] }}{% if art.title|length > 60 %}…{% endif %}
+                    </a>
+                  </div>
+                  {% if art.excerpt %}
+                    <div class="cell-sub">
+                      {{ art.excerpt[:80] }}{% if art.excerpt|length > 80 %}…{% endif %}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge badge-blue">{{ art.category }}</span>
+                </td>
+                <td class="cell-muted">{{ art.author or '—' }}</td>
+                <td>
+                  <span class="badge badge-{{ 'green' if art.status == 'published'
+                                              else 'gold' if art.status == 'draft'
+                                              else 'gray' }}">
+                    {{ {'published':'Publié','draft':'Brouillon','archived':'Archivé'}
+                       .get(art.status, art.status) }}
+                  </span>
+                </td>
+                <td class="cell-muted">{{ art.views or 0 }}</td>
+                <td class="cell-muted">
+                  {{ art.published_at.strftime('%d/%m/%Y') if art.published_at
+                     else art.created_at.strftime('%d/%m/%Y') }}
+                </td>
+                <td>
+                  <div class="action-btns">
+                    <a href="{{ url_for('public.article', slug=art.slug) }}"
+                       target="_blank" class="btn-icon" title="Voir">👁</a>
+                    <a href="{{ url_for('admin.article_edit', art_id=art.id) }}"
+                       class="btn-icon" title="Modifier">✏️</a>
+                    <form method="POST"
+                          action="{{ url_for('admin.article_delete', art_id=art.id) }}"
+                          onsubmit="return confirm('Supprimer cet article ?');"
+                          style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn-icon btn-danger" title="Supprimer">🗑</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="empty-row">
+                <div class="empty-state">
+                  <span>📰</span>
+                  <p>Aucun article trouvé.</p>
+                  <a href="{{ url_for('admin.article_create') }}" class="btn btn-primary btn-sm">
+                    Créer le premier article
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      {% if pagination and pagination.pages > 1 %}
+        <div class="table-pagination">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.articles_list', page=pagination.prev_num,
+                       status=active_status) }}" class="page-btn">‹</a>
+          {% endif %}
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                             left_current=2, right_current=2) %}
+            {% if p %}
+              <a href="{{ url_for('admin.articles_list', page=p, status=active_status) }}"
+                 class="page-btn {{ 'active' if p == pagination.page else '' }}">{{ p }}</a>
+            {% else %}
+              <span class="page-btn disabled">…</span>
+            {% endif %}
+          {% endfor %}
+          {% if pagination.has_next %}
+            <a href="{{ url_for('admin.articles_list', page=pagination.next_num,
+                       status=active_status) }}" class="page-btn">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

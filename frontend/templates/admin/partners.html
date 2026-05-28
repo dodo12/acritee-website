@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partenaires — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">🤝 Partenaires</h1>
+        <p class="page-subtitle">Gérez les partenaires académiques, institutionnels et privés</p>
+      </div>
+      <a href="{{ url_for('admin.partner_create') }}" class="btn btn-primary">
+        + Nouveau partenaire
+      </a>
+    </div>
+
+    <!-- Mini stats par catégorie -->
+    <div class="mini-stats" style="grid-template-columns:repeat(5,1fr);">
+      {% set all_p = partners if partners else [] %}
+      {% for label, key, color in [
+        ('Total',          'all',            'blue'),
+        ('Académiques',    'académique',     'green'),
+        ('Institutionnels','institutionnel', 'blue'),
+        ('Entreprises',    'entreprise',     'gold'),
+        ('Internationaux', 'international',  'gray'),
+      ] %}
+        <div class="mini-stat {{ color }}">
+          <div class="mini-stat-val">
+            {% if key == 'all' %}
+              {{ all_p|length }}
+            {% else %}
+              {{ all_p|selectattr('category','eq',key)|list|length }}
+            {% endif %}
+          </div>
+          <div class="mini-stat-label">{{ label }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:5%;">Logo</th>
+            <th style="width:30%;">Nom</th>
+            <th>Catégorie</th>
+            <th>Pays</th>
+            <th>Site web</th>
+            <th>Ordre</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if partners %}
+            {% for p in partners %}
+              <tr>
+
+                <!-- Logo -->
+                <td>
+                  {% if p.logo %}
+                    <img src="{{ url_for('static', filename='images/uploads/' ~ p.logo) }}"
+                         alt="Logo {{ p.name }}"
+                         style="width:48px;height:36px;object-fit:contain;
+                                border-radius:4px;background:#f8f8f8;padding:2px;" />
+                  {% else %}
+                    <div style="width:48px;height:36px;background:#e0e0e0;
+                                border-radius:4px;display:flex;align-items:center;
+                                justify-content:center;font-size:18px;
+                                font-weight:700;color:#888;">
+                      {{ p.name[0].upper() }}
+                    </div>
+                  {% endif %}
+                </td>
+
+                <!-- Nom -->
+                <td>
+                  <a href="{{ url_for('admin.partner_edit', pid=p.id) }}"
+                     class="cell-link">
+                    {{ p.name[:50] }}{% if p.name|length > 50 %}…{% endif %}
+                  </a>
+                  {% if p.description %}
+                    <div class="cell-sub">
+                      {{ p.description[:70] }}{% if p.description|length > 70 %}…{% endif %}
+                    </div>
+                  {% endif %}
+                </td>
+
+                <!-- Catégorie -->
+                <td>
+                  <span class="badge badge-{{
+                    'blue'  if p.category == 'académique'
+                    else 'green' if p.category == 'institutionnel'
+                    else 'gold'  if p.category == 'entreprise'
+                    else 'gray' }}">
+                    {{ p.category_label }}
+                  </span>
+                </td>
+
+                <!-- Pays -->
+                <td class="cell-muted" style="font-size:0.82rem;">
+                  🌍 {{ p.country or 'Cameroun' }}
+                </td>
+
+                <!-- Site web -->
+                <td>
+                  {% if p.website %}
+                    <a href="{{ p.website }}" target="_blank" rel="noopener"
+                       style="color:#1a78be;font-size:0.78rem;"
+                       title="{{ p.website }}">
+                      🔗 Visiter
+                    </a>
+                  {% else %}
+                    <span class="cell-muted">—</span>
+                  {% endif %}
+                </td>
+
+                <!-- Ordre d'affichage -->
+                <td>
+                  <span style="background:#f0f0f0;padding:0.2rem 0.5rem;
+                               border-radius:4px;font-size:0.78rem;
+                               font-weight:700;color:#555;">
+                    #{{ p.order or 0 }}
+                  </span>
+                </td>
+
+                <!-- Statut -->
+                <td>
+                  <div style="display:flex;flex-direction:column;gap:0.25rem;">
+                    <span class="badge {{ 'badge-green' if p.is_active else 'badge-gray' }}">
+                      {{ '✅ Actif' if p.is_active else '⬜ Inactif' }}
+                    </span>
+                    {% if p.is_featured %}
+                      <span class="badge badge-gold">⭐ Une</span>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Actions -->
+                <td>
+                  <div class="action-btns">
+                    {% if p.website %}
+                      <a href="{{ p.website }}" target="_blank" rel="noopener"
+                         class="btn-icon" title="Visiter le site">🌐</a>
+                    {% endif %}
+                    <a href="{{ url_for('admin.partner_edit', pid=p.id) }}"
+                       class="btn-icon" title="Modifier">✏️</a>
+                    <form method="POST"
+                          action="{{ url_for('admin.partner_delete', pid=p.id) }}"
+                          onsubmit="return confirm('Supprimer ce partenaire ?');"
+                          style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn-icon btn-danger"
+                              title="Supprimer">🗑</button>
+                    </form>
+                  </div>
+                </td>
+
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="8" class="empty-row">
+                <div class="empty-state">
+                  <span>🤝</span>
+                  <p>Aucun partenaire trouvé.</p>
+                  <a href="{{ url_for('admin.partner_create') }}"
+                     class="btn btn-primary btn-sm">
+                    Ajouter le premier partenaire
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Conseil tri -->
+    {% if partners and partners|length > 1 %}
+      <div style="margin-top:1rem;padding:0.75rem 1rem;background:#d0eaf8;
+                  border-radius:8px;font-size:0.82rem;color:#0e3d63;">
+        💡 <strong>Conseil :</strong> Modifiez le champ "Ordre" de chaque partenaire
+        pour contrôler l'ordre d'affichage sur le site public (0 = prioritaire).
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+
+</body>
+</html>

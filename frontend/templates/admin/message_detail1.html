@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Message de {{ msg.name }} — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">✉️ Message reçu</h1>
+        <p class="page-subtitle">
+          De {{ msg.name }} —
+          {{ msg.created_at.strftime('%d %B %Y à %H:%M') }}
+        </p>
+      </div>
+      <div style="display:flex;gap:0.75rem;">
+        <a href="{{ url_for('admin.messages_list') }}" class="btn btn-outline">
+          ← Tous les messages
+        </a>
+        <a href="mailto:{{ msg.email }}?subject=Re: {{ msg.subject or 'Votre message' }}&body=Bonjour {{ msg.name }},%0A%0A"
+           class="btn btn-primary">
+          📧 Répondre
+        </a>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:1.5rem;align-items:start;">
+
+      <!-- ── MESSAGE PRINCIPAL ────────────────────────────── -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+        <!-- Carte message -->
+        <div class="form-card">
+
+          <!-- Objet -->
+          <div style="display:flex;align-items:center;gap:0.75rem;
+                      padding-bottom:1.25rem;border-bottom:2px solid #f0f0f0;
+                      margin-bottom:1.25rem;">
+            <div style="width:48px;height:48px;border-radius:50%;
+                        background:linear-gradient(135deg,#22a362,#1a78be);
+                        display:flex;align-items:center;justify-content:center;
+                        color:white;font-size:18px;font-weight:700;flex-shrink:0;">
+              {{ msg.name[0].upper() }}
+            </div>
+            <div>
+              <div style="font-size:1.1rem;font-weight:700;color:#0e3d63;">
+                {{ msg.subject or 'Message sans objet' }}
+              </div>
+              <div style="font-size:0.78rem;color:#888;margin-top:2px;">
+                Reçu le {{ msg.created_at.strftime('%d %B %Y à %H:%M') }}
+                · {% if msg.is_read %}✅ Lu{% else %}🔵 Non lu{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Corps du message -->
+          <div style="font-size:0.95rem;line-height:1.9;color:#333;
+                      white-space:pre-wrap;word-break:break-word;
+                      background:#f8f9fa;border-left:3px solid #22a362;
+                      border-radius:0 8px 8px 0;padding:1.25rem 1.5rem;">
+            {{ msg.message }}
+          </div>
+
+        </div>
+
+        <!-- Zone de réponse rapide (lien mailto pré-rempli) -->
+        <div class="form-card">
+          <h3>📧 Réponse rapide</h3>
+          <p style="color:#666;font-size:0.875rem;margin-bottom:1.25rem;">
+            Cliquez sur le bouton ci-dessous pour ouvrir votre client email
+            avec les champs pré-remplis.
+          </p>
+
+          <div style="background:#f8f9fa;border-radius:8px;padding:1rem;
+                      margin-bottom:1rem;font-size:0.82rem;color:#555;">
+            <div style="display:flex;gap:0.5rem;margin-bottom:0.4rem;">
+              <span style="font-weight:700;width:50px;">À :</span>
+              <span style="color:#1a78be;">{{ msg.email }}</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;margin-bottom:0.4rem;">
+              <span style="font-weight:700;width:50px;">Objet :</span>
+              <span>Re: {{ msg.subject or 'Votre message' }}</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+              <span style="font-weight:700;width:50px;">Corps :</span>
+              <span style="color:#888;">Bonjour {{ msg.name }}, …</span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <a href="mailto:{{ msg.email }}?subject=Re: {{ msg.subject or 'Votre message ACRITEE' }}&body=Bonjour {{ msg.name }},%0A%0AMerci pour votre message.%0A%0A[Votre réponse ici]%0A%0ACordialement,%0AL'équipe ACRITEE%0Acontact@acritee.org"
+               class="btn btn-primary">
+              📧 Ouvrir dans mon email
+            </a>
+            <a href="https://wa.me/?text=Bonjour {{ msg.name }}, suite à votre message concernant {{ msg.subject or 'votre demande' }}, voici notre réponse :"
+               target="_blank" rel="noopener"
+               class="btn btn-outline">
+              💬 Répondre via WhatsApp
+            </a>
+            <button onclick="copyEmail()"
+                    class="btn btn-outline" id="copy-email-btn">
+              📋 Copier l'email
+            </button>
+          </div>
+        </div>
+
+        <!-- Messages précédents du même expéditeur (si existants) -->
+        {# Section future : historique des échanges #}
+
+      </div>
+
+      <!-- ── SIDEBAR INFO ───────────────────────────────── -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;
+                  position:sticky;top:calc(var(--topbar-h) + 1.5rem);">
+
+        <!-- Fiche expéditeur -->
+        <div class="form-card" style="padding:1.25rem;">
+          <h3 style="margin-bottom:1rem;">👤 Expéditeur</h3>
+
+          <!-- Avatar -->
+          <div style="text-align:center;margin-bottom:1.25rem;">
+            <div style="width:64px;height:64px;border-radius:50%;
+                        background:linear-gradient(135deg,#22a362,#1a78be);
+                        display:flex;align-items:center;justify-content:center;
+                        color:white;font-size:24px;font-weight:700;
+                        margin:0 auto 0.75rem;">
+              {{ msg.name[0].upper() }}
+            </div>
+            <div style="font-weight:700;color:#0e3d63;font-size:0.95rem;">
+              {{ msg.name }}
+            </div>
+          </div>
+
+          {% for label, val, href in [
+            ('Email',     msg.email,   'mailto:' ~ msg.email),
+            ('Objet',     msg.subject or 'Non précisé', None),
+            ('Message ID','#' ~ msg.id | string, None),
+          ] %}
+            <div style="padding:0.6rem 0;border-bottom:1px solid #f0f0f0;
+                        display:flex;flex-direction:column;gap:2px;">
+              <span style="font-size:10px;font-weight:700;text-transform:uppercase;
+                           letter-spacing:0.08em;color:#888;">{{ label }}</span>
+              {% if href %}
+                <a href="{{ href }}" style="font-size:0.82rem;color:#1a78be;
+                                            word-break:break-all;">{{ val }}</a>
+              {% else %}
+                <span style="font-size:0.82rem;color:#1c1c1c;">{{ val }}</span>
+              {% endif %}
+            </div>
+          {% endfor %}
+
+          <!-- Date et heure -->
+          <div style="padding:0.6rem 0;display:flex;flex-direction:column;gap:2px;">
+            <span style="font-size:10px;font-weight:700;text-transform:uppercase;
+                         letter-spacing:0.08em;color:#888;">Reçu le</span>
+            <span style="font-size:0.82rem;color:#1c1c1c;">
+              {{ msg.created_at.strftime('%d %B %Y') }}<br/>
+              <span style="color:#888;">{{ msg.created_at.strftime('%H:%M') }}</span>
+            </span>
+          </div>
+
+          <!-- Statut lu/non lu -->
+          <div style="margin-top:1rem;">
+            <span class="badge {{ 'badge-green' if msg.is_read else 'badge-blue' }}"
+                  style="width:100%;justify-content:center;display:flex;
+                         padding:0.4rem;">
+              {{ '✅ Message lu' if msg.is_read else '🔵 Non lu' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Actions rapides -->
+        <div class="form-card" style="padding:1.25rem;">
+          <h3 style="margin-bottom:1rem;">⚡ Actions</h3>
+
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            <a href="mailto:{{ msg.email }}?subject=Re: {{ msg.subject or 'Votre message' }}"
+               class="btn btn-primary" style="width:100%;justify-content:center;">
+              📧 Répondre par email
+            </a>
+            <a href="https://wa.me/?text=Bonjour {{ msg.name }}"
+               target="_blank" rel="noopener"
+               class="btn btn-outline" style="width:100%;justify-content:center;">
+              💬 WhatsApp
+            </a>
+            <a href="{{ url_for('admin.messages_list') }}"
+               class="btn btn-outline" style="width:100%;justify-content:center;">
+              ← Messages
+            </a>
+          </div>
+        </div>
+
+        <!-- Navigation messages -->
+        <div class="form-card" style="padding:1.25rem;">
+          <h3 style="margin-bottom:0.75rem;font-size:0.875rem;">📬 Navigation</h3>
+          <div style="display:flex;gap:0.5rem;">
+            <a href="{{ url_for('admin.messages_list') }}"
+               class="btn btn-outline btn-sm" style="flex:1;justify-content:center;">
+              ← Précédent
+            </a>
+            <a href="{{ url_for('admin.messages_list') }}"
+               class="btn btn-outline btn-sm" style="flex:1;justify-content:center;">
+              Suivant →
+            </a>
+          </div>
+        </div>
+
+        <!-- Supprimer -->
+        <div class="form-card" style="padding:1.25rem;
+                    border:1px solid #fde8e8;background:#fff8f8;">
+          <h3 style="color:#c53030;margin-bottom:0.75rem;font-size:0.9rem;">
+            ⚠️ Supprimer
+          </h3>
+          <p style="font-size:0.78rem;color:#888;margin-bottom:0.75rem;">
+            La suppression est définitive et irréversible.
+          </p>
+          <form method="POST"
+                action="{{ url_for('admin.message_delete', msg_id=msg.id) }}"
+                onsubmit="return confirm('Supprimer définitivement ce message ?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-danger"
+                    style="width:100%;justify-content:center;">
+              🗑 Supprimer ce message
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* Copier l'email dans le presse-papier */
+  function copyEmail() {
+    const email = '{{ msg.email }}';
+    navigator.clipboard.writeText(email).then(() => {
+      const btn = document.getElementById('copy-email-btn');
+      const orig = btn.textContent;
+      btn.textContent = '✅ Copié !';
+      btn.style.color = '#22a362';
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.style.color = '';
+      }, 2000);
+    }).catch(() => {
+      alert('Email : {{ msg.email }}');
+    });
+  }
+</script>
+
+</body>
+</html>

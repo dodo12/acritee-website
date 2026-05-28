@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+
+{% block title %}Actualités — ACRITEE{% endblock %}
+{% block meta_desc %}Suivez toute l'actualité d'ACRITEE : recherches, formations, événements, partenariats et innovations en énergie renouvelable et environnement au Cameroun.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>Actualités</span>
+    </div>
+    <h1>Actualités & Blog</h1>
+    <p>Restez informé des activités, découvertes et événements d'ACRITEE.</p>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:3rem;align-items:start;">
+
+      <!-- ── COLONNE PRINCIPALE ────────────────────────────── -->
+      <div>
+
+        <!-- Barre de recherche -->
+        <form method="GET" action="{{ url_for('public.news') }}"
+              style="margin-bottom:1.5rem;">
+          <div style="display:flex;gap:0.75rem;">
+            <div style="flex:1;position:relative;">
+              <input type="text" name="q"
+                     value="{{ search_query }}"
+                     placeholder="🔍 Rechercher un article…"
+                     class="form-input" />
+            </div>
+            <button type="submit" class="btn btn-primary">Chercher</button>
+            {% if search_query %}
+              <a href="{{ url_for('public.news') }}" class="btn btn-outline">✕</a>
+            {% endif %}
+          </div>
+        </form>
+
+        <!-- Filtres catégories -->
+        <div class="filter-bar" style="margin-bottom:2rem;">
+          <a href="{{ url_for('public.news') }}"
+             class="filter-btn {{ 'active' if active_category == 'all' else '' }}">
+            Toutes
+          </a>
+          {% for cat in categories %}
+            <a href="{{ url_for('public.news', categorie=cat) }}"
+               class="filter-btn {{ 'active' if active_category == cat else '' }}">
+              {{ cat }}
+            </a>
+          {% endfor %}
+          {% if not categories %}
+            {% for cat in ['Actualité','Recherche','Formation','Événement','Partenariat'] %}
+              <a href="{{ url_for('public.news', categorie=cat) }}"
+                 class="filter-btn {{ 'active' if active_category == cat else '' }}">
+                {{ cat }}
+              </a>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <!-- Résultat recherche -->
+        {% if search_query %}
+          <p style="color:var(--neutral-500);margin-bottom:1.5rem;
+                    font-size:var(--text-sm);">
+            {{ pagination.total if pagination else 0 }} résultat(s) pour
+            <strong>« {{ search_query }} »</strong>
+          </p>
+        {% endif %}
+
+        <!-- Liste des articles -->
+        {% if articles %}
+          <div style="display:flex;flex-direction:column;gap:2rem;">
+            {% for art in articles %}
+              <article style="display:grid;grid-template-columns:200px 1fr;gap:1.5rem;
+                              background:white;border-radius:var(--radius-lg);
+                              overflow:hidden;box-shadow:var(--shadow-md);
+                              transition:all var(--transition);"
+                       class="article-item"
+                       data-aos="fade-up"
+                       data-aos-delay="{{ loop.index0 % 4 * 60 }}">
+
+                <!-- Image -->
+                <a href="{{ url_for('public.article', slug=art.slug) }}"
+                   style="display:block;overflow:hidden;">
+                  {% if art.image %}
+                    <img src="{{ url_for('static', filename='images/uploads/' ~ art.image) }}"
+                         alt="{{ art.image_alt or art.title }}"
+                         loading="lazy"
+                         style="width:100%;height:100%;object-fit:cover;
+                                min-height:160px;transition:transform 0.4s;" />
+                  {% else %}
+                    <div style="width:100%;min-height:160px;height:100%;
+                                background:linear-gradient(135deg,var(--blue-800),var(--green-800));
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:48px;">
+                      📰
+                    </div>
+                  {% endif %}
+                </a>
+
+                <!-- Contenu -->
+                <div style="padding:1.5rem 1.5rem 1.5rem 0;display:flex;
+                            flex-direction:column;justify-content:space-between;">
+                  <div>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;
+                                margin-bottom:0.75rem;align-items:center;">
+                      <span class="badge badge-{{ 'green' if art.category == 'Recherche'
+                                                  else 'blue' if art.category == 'Formation'
+                                                  else 'gold' if art.category == 'Événement'
+                                                  else 'green' }}">
+                        {{ art.category }}
+                      </span>
+                      <span style="font-size:var(--text-xs);color:var(--neutral-400);">
+                        📅 {{ art.published_at.strftime('%d %b %Y') if art.published_at
+                             else art.created_at.strftime('%d %b %Y') }}
+                      </span>
+                      <span style="font-size:var(--text-xs);color:var(--neutral-400);">
+                        ⏱ {{ art.reading_time }} min de lecture
+                      </span>
+                    </div>
+
+                    <h2 style="font-size:var(--text-xl);color:var(--blue-800);
+                               margin-bottom:0.6rem;line-height:1.35;">
+                      <a href="{{ url_for('public.article', slug=art.slug) }}"
+                         style="color:inherit;transition:color var(--transition);"
+                         onmouseover="this.style.color='var(--green-600)'"
+                         onmouseout="this.style.color='var(--blue-800)'">
+                        {{ art.title }}
+                      </a>
+                    </h2>
+
+                    <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                               line-height:1.75;">
+                      {{ art.excerpt or art.content[:160] ~ '…' }}
+                    </p>
+                  </div>
+
+                  <div style="display:flex;align-items:center;
+                              justify-content:space-between;margin-top:1rem;
+                              flex-wrap:wrap;gap:0.5rem;">
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                      <div style="width:28px;height:28px;
+                                  background:linear-gradient(135deg,var(--green-500),var(--blue-500));
+                                  border-radius:50%;display:flex;align-items:center;
+                                  justify-content:center;color:white;font-size:11px;
+                                  font-weight:700;">
+                        {{ (art.author or 'A')[0].upper() }}
+                      </div>
+                      <span style="font-size:var(--text-xs);color:var(--neutral-500);">
+                        {{ art.author or 'ACRITEE' }}
+                      </span>
+                      <span style="font-size:var(--text-xs);color:var(--neutral-400);">
+                        · 👁 {{ art.views or 0 }} vue(s)
+                      </span>
+                    </div>
+                    <a href="{{ url_for('public.article', slug=art.slug) }}"
+                       class="btn btn-outline btn-sm">
+                      Lire l'article →
+                    </a>
+                  </div>
+                </div>
+
+              </article>
+            {% endfor %}
+          </div>
+
+        {% else %}
+          <!-- Démo si base vide -->
+          <div style="display:flex;flex-direction:column;gap:2rem;">
+            {% for demo in [
+              ('ACRITEE lance son programme de recherche 2025–2026',
+               'Un plan ambitieux couvrant six axes prioritaires en énergie renouvelable et environnement pour les deux prochaines années.',
+               'Recherche','Dr. Jean Mbarga','15 Jan 2025','3'),
+              ('Compte-rendu : Séminaire sur l\'efficacité énergétique à Douala',
+               'Retour sur notre séminaire réunissant 80 participants autour des meilleures pratiques en efficacité énergétique pour le secteur industriel.',
+               'Événement','ACRITEE','22 Fév 2025','5'),
+              ('Nouveau partenariat avec l\'École Nationale Supérieure Polytechnique',
+               'ACRITEE et l\'ENSP signent une convention de collaboration pour renforcer la recherche et la formation en énergies renouvelables.',
+               'Partenariat','ACRITEE','10 Mar 2025','2'),
+              ('Publication : Potentiel solaire du Cameroun — Atlas 2025',
+               'Notre équipe publie le premier atlas complet du potentiel solaire photovoltaïque du Cameroun, couvrant les 10 régions.',
+               'Recherche','Dr. Astrid Fono','5 Avr 2025','4'),
+            ] %}
+              <article style="display:grid;grid-template-columns:200px 1fr;gap:1.5rem;
+                              background:white;border-radius:var(--radius-lg);
+                              overflow:hidden;box-shadow:var(--shadow-md);"
+                       data-aos="fade-up" data-aos-delay="{{ loop.index0 * 60 }}">
+                <div style="background:linear-gradient(135deg,var(--blue-800),var(--green-800));
+                            display:flex;align-items:center;justify-content:center;
+                            font-size:48px;min-height:160px;">
+                  📰
+                </div>
+                <div style="padding:1.5rem 1.5rem 1.5rem 0;display:flex;
+                            flex-direction:column;justify-content:space-between;">
+                  <div>
+                    <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;
+                                align-items:center;flex-wrap:wrap;">
+                      <span class="badge badge-{{ 'green' if demo[2]=='Recherche'
+                                                  else 'blue' if demo[2]=='Partenariat'
+                                                  else 'gold' }}">
+                        {{ demo[2] }}
+                      </span>
+                      <span style="font-size:var(--text-xs);color:var(--neutral-400);">
+                        📅 {{ demo[4] }}
+                      </span>
+                      <span style="font-size:var(--text-xs);color:var(--neutral-400);">
+                        ⏱ {{ demo[5] }} min
+                      </span>
+                    </div>
+                    <h2 style="font-size:var(--text-xl);color:var(--blue-800);
+                               margin-bottom:0.6rem;line-height:1.35;">
+                      {{ demo[0] }}
+                    </h2>
+                    <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                               line-height:1.75;">
+                      {{ demo[1] }}
+                    </p>
+                  </div>
+                  <div style="display:flex;align-items:center;
+                              justify-content:space-between;margin-top:1rem;">
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                      <div style="width:28px;height:28px;
+                                  background:linear-gradient(135deg,var(--green-500),var(--blue-500));
+                                  border-radius:50%;display:flex;align-items:center;
+                                  justify-content:center;color:white;font-size:11px;
+                                  font-weight:700;">
+                        {{ demo[3][0] }}
+                      </div>
+                      <span style="font-size:var(--text-xs);color:var(--neutral-500);">
+                        {{ demo[3] }}
+                      </span>
+                    </div>
+                    <a href="{{ url_for('public.news') }}"
+                       class="btn btn-outline btn-sm">
+                      Lire →
+                    </a>
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Pagination -->
+        {% if pagination and pagination.pages > 1 %}
+          <div class="pagination">
+            {% if pagination.has_prev %}
+              <a href="{{ url_for('public.news', page=pagination.prev_num,
+                         categorie=active_category, q=search_query) }}"
+                 class="page-btn">‹</a>
+            {% endif %}
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                               left_current=2, right_current=2) %}
+              {% if p %}
+                <a href="{{ url_for('public.news', page=p,
+                           categorie=active_category, q=search_query) }}"
+                   class="page-btn {{ 'active' if p == pagination.page else '' }}">
+                  {{ p }}
+                </a>
+              {% else %}
+                <span class="page-btn" style="pointer-events:none;opacity:0.4;">…</span>
+              {% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+              <a href="{{ url_for('public.news', page=pagination.next_num,
+                         categorie=active_category, q=search_query) }}"
+                 class="page-btn">›</a>
+            {% endif %}
+          </div>
+        {% endif %}
+
+      </div>
+
+      <!-- ── SIDEBAR ──────────────────────────────────────── -->
+      <aside style="position:sticky;top:90px;display:flex;
+                    flex-direction:column;gap:1.5rem;">
+
+        <!-- Catégories -->
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:1.5rem;box-shadow:var(--shadow-md);">
+          <h3 style="font-size:var(--text-base);font-weight:700;color:var(--blue-800);
+                     margin-bottom:1rem;padding-bottom:0.5rem;
+                     border-bottom:2px solid var(--green-100);">
+            📂 Catégories
+          </h3>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:0.4rem;">
+            <li>
+              <a href="{{ url_for('public.news') }}"
+                 style="display:flex;justify-content:space-between;
+                        padding:0.4rem 0.6rem;border-radius:6px;
+                        font-size:var(--text-sm);color:var(--neutral-600);
+                        transition:all var(--transition);"
+                 onmouseover="this.style.background='var(--green-100)';this.style.color='var(--green-700)'"
+                 onmouseout="this.style.background='';this.style.color='var(--neutral-600)'">
+                <span>Toutes</span>
+              </a>
+            </li>
+            {% for cat in categories %}
+              <li>
+                <a href="{{ url_for('public.news', categorie=cat) }}"
+                   style="display:flex;justify-content:space-between;
+                          padding:0.4rem 0.6rem;border-radius:6px;
+                          font-size:var(--text-sm);
+                          color:{{ 'var(--green-700)' if active_category == cat else 'var(--neutral-600)' }};
+                          background:{{ 'var(--green-100)' if active_category == cat else '' }};
+                          transition:all var(--transition);"
+                   onmouseover="this.style.background='var(--green-100)';this.style.color='var(--green-700)'"
+                   onmouseout="this.style.background='{{ 'var(--green-100)' if active_category == cat else '' }}';this.style.color='{{ 'var(--green-700)' if active_category == cat else 'var(--neutral-600)' }}'">
+                  <span>{{ cat }}</span>
+                </a>
+              </li>
+            {% endfor %}
+            {% if not categories %}
+              {% for cat in ['Actualité','Recherche','Formation','Événement','Partenariat'] %}
+                <li>
+                  <a href="{{ url_for('public.news', categorie=cat) }}"
+                     style="display:flex;justify-content:space-between;
+                            padding:0.4rem 0.6rem;border-radius:6px;
+                            font-size:var(--text-sm);color:var(--neutral-600);
+                            transition:all var(--transition);"
+                     onmouseover="this.style.background='var(--green-100)';this.style.color='var(--green-700)'"
+                     onmouseout="this.style.background='';this.style.color='var(--neutral-600)'">
+                    <span>{{ cat }}</span>
+                  </a>
+                </li>
+              {% endfor %}
+            {% endif %}
+          </ul>
+        </div>
+
+        <!-- Tags populaires -->
+        {% if popular_tags %}
+          <div style="background:white;border-radius:var(--radius-lg);
+                      padding:1.5rem;box-shadow:var(--shadow-md);">
+            <h3 style="font-size:var(--text-base);font-weight:700;color:var(--blue-800);
+                       margin-bottom:1rem;padding-bottom:0.5rem;
+                       border-bottom:2px solid var(--green-100);">
+              🏷 Tags populaires
+            </h3>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+              {% for tag in popular_tags %}
+                <a href="{{ url_for('public.news', q=tag.name) }}"
+                   style="display:inline-block;padding:0.25rem 0.65rem;
+                          background:var(--neutral-100);border-radius:20px;
+                          font-size:var(--text-xs);color:var(--neutral-600);
+                          transition:all var(--transition);"
+                   onmouseover="this.style.background='var(--green-500)';this.style.color='white'"
+                   onmouseout="this.style.background='var(--neutral-100)';this.style.color='var(--neutral-600)'">
+                  {{ tag.name }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Newsletter -->
+        <div style="background:var(--green-900);border-radius:var(--radius-lg);
+                    padding:1.5rem;color:white;">
+          <h3 style="font-size:var(--text-base);color:var(--green-300);
+                     margin-bottom:0.5rem;">
+            📧 Newsletter ACRITEE
+          </h3>
+          <p style="font-size:var(--text-xs);color:rgba(255,255,255,0.6);
+                    margin-bottom:1rem;line-height:1.6;">
+            Recevez nos actualités directement dans votre boîte mail.
+          </p>
+          <form action="{{ url_for('public.newsletter_subscribe') }}"
+                method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="email" name="email" placeholder="votre@email.com"
+                   class="form-input"
+                   style="margin-bottom:0.6rem;background:rgba(255,255,255,0.1);
+                          border-color:rgba(255,255,255,0.2);color:white;font-size:13px;"
+                   required />
+            <button type="submit" class="btn btn-primary"
+                    style="width:100%;font-size:13px;">
+              S'abonner
+            </button>
+          </form>
+        </div>
+
+        <!-- Liens rapides -->
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:1.5rem;box-shadow:var(--shadow-md);">
+          <h3 style="font-size:var(--text-base);font-weight:700;color:var(--blue-800);
+                     margin-bottom:1rem;">
+            🔗 Liens rapides
+          </h3>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            {% for link in [
+              (url_for('public.publications'), '📄 Publications scientifiques'),
+              (url_for('public.events'),       '📅 Agenda des événements'),
+              (url_for('public.trainings'),    '🎓 Nos formations'),
+              (url_for('public.submit_paper'),'✍ Soumettre un article'),
+            ] %}
+              <a href="{{ link[0] }}"
+                 style="font-size:var(--text-sm);color:var(--neutral-600);
+                        padding:0.35rem 0;border-bottom:1px solid var(--neutral-100);
+                        transition:color var(--transition);"
+                 onmouseover="this.style.color='var(--green-600)'"
+                 onmouseout="this.style.color='var(--neutral-600)'">
+                {{ link[1] }}
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+
+      </aside>
+
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Effet hover sur les articles */
+  document.querySelectorAll('.article-item').forEach(item => {
+    item.addEventListener('mouseenter', () => {
+      item.style.transform  = 'translateY(-4px)';
+      item.style.boxShadow  = 'var(--shadow-xl)';
+    });
+    item.addEventListener('mouseleave', () => {
+      item.style.transform  = '';
+      item.style.boxShadow  = 'var(--shadow-md)';
+    });
+    /* Effet zoom image */
+    const img = item.querySelector('img');
+    if (img) {
+      item.addEventListener('mouseenter', () => { img.style.transform = 'scale(1.05)'; });
+      item.addEventListener('mouseleave', () => { img.style.transform = ''; });
+    }
+  });
+</script>
+{% endblock %}

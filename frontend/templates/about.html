@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}À propos — ACRITEE{% endblock %}
+{% block meta_desc %}Découvrez l'histoire, la vision, la mission et l'équipe de l'Association Camerounaise pour la Recherche et l'Innovation en Technologie de l'Énergie et de l'Environnement.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>À propos</span>
+    </div>
+    <h1>À propos d'ACRITEE</h1>
+    <p>Notre histoire, notre vision et les femmes et hommes qui portent la mission.</p>
+  </div>
+</section>
+
+
+<!-- ── HISTOIRE ────────────────────────────────────────────── -->
+<section class="section" id="histoire">
+  <div class="container">
+    <div class="about-preview">
+
+      <div class="about-image-wrap" data-aos="fade-right">
+        <div style="display:flex;flex-direction:column;align-items:center;
+                    justify-content:center;gap:1rem;color:rgba(255,255,255,0.6);
+                    height:100%;padding:2rem;">
+          <span style="font-size:90px;">⚡</span>
+          <span style="font-size:13px;letter-spacing:0.12em;text-transform:uppercase;">
+            Depuis 2018
+          </span>
+        </div>
+        <div class="about-image-badge">Fondée à Yaoundé, Cameroun</div>
+      </div>
+
+      <div class="about-text" data-aos="fade-left">
+        <span class="badge badge-green" style="margin-bottom:1rem;">Notre histoire</span>
+        <h2>De l'idée à l'action depuis 2018</h2>
+        <p class="lead">
+          ACRITEE est née de la conviction que l'Afrique possède toutes les
+          ressources nécessaires pour répondre à ses propres défis énergétiques
+          et environnementaux.
+        </p>
+        <p>
+          Fondée en 2018 par un groupe de chercheurs et d'ingénieurs camerounais,
+          l'association s'est rapidement imposée comme un acteur incontournable
+          de la recherche appliquée en énergie renouvelable au Cameroun et dans
+          la sous-région Afrique centrale.
+        </p>
+        <p>
+          Depuis sa création, ACRITEE a conduit plus d'une dizaine de projets
+          de recherche, formé plusieurs centaines de professionnels et publié
+          des travaux scientifiques reconnus à l'échelle internationale.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ── VISION & MISSION ────────────────────────────────────── -->
+<section class="section section--gray" id="vision">
+  <div class="container">
+    <div class="section-header">
+      <h2>Vision & Mission</h2>
+      <p>Les principes fondateurs qui guident chacune de nos actions</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:3rem;">
+
+      <!-- Vision -->
+      <div style="background:white;border-radius:16px;padding:2.5rem;
+                  box-shadow:var(--shadow-md);border-top:4px solid var(--green-500);"
+           data-aos="fade-up">
+        <div style="font-size:48px;margin-bottom:1rem;">🌍</div>
+        <h3 style="font-size:var(--text-2xl);color:var(--blue-800);margin-bottom:1rem;">
+          Notre vision
+        </h3>
+        <p style="color:var(--neutral-500);line-height:1.8;">
+          Un Cameroun et une Afrique centrale où l'accès à une énergie propre,
+          fiable et abordable est universel, et où l'innovation technologique
+          locale contribue à la protection de l'environnement pour les
+          générations futures.
+        </p>
+      </div>
+
+      <!-- Mission -->
+      <div style="background:white;border-radius:16px;padding:2.5rem;
+                  box-shadow:var(--shadow-md);border-top:4px solid var(--blue-600);"
+           data-aos="fade-up" data-aos-delay="100">
+        <div style="font-size:48px;margin-bottom:1rem;">🎯</div>
+        <h3 style="font-size:var(--text-2xl);color:var(--blue-800);margin-bottom:1rem;">
+          Notre mission
+        </h3>
+        <p style="color:var(--neutral-500);line-height:1.8;">
+          Conduire des recherches scientifiques rigoureuses, former les talents
+          de demain et créer des ponts entre le monde académique, industriel et
+          institutionnel pour accélérer la transition énergétique en Afrique.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Valeurs -->
+    <div class="section-header" style="margin-top:2rem;">
+      <h2>Nos valeurs</h2>
+    </div>
+    <div class="missions-grid">
+      {% for valeur in [
+        ('🏆', 'Excellence', 'Nous visons les plus hauts standards scientifiques dans tous nos travaux de recherche et publications.', 'icon-green'),
+        ('🤝', 'Collaboration', 'Nous croyons à la force du collectif et cultivons des partenariats durables à tous les niveaux.', 'icon-blue'),
+        ('🌱', 'Durabilité', 'Chaque solution que nous proposons est pensée pour un impact positif à long terme sur l\'environnement.', 'icon-gold'),
+        ('💡', 'Innovation', 'Nous encourageons la créativité et l\'audace scientifique pour trouver des réponses nouvelles.', 'icon-green'),
+        ('📖', 'Partage du savoir', 'La connaissance que nous produisons est partagée librement pour bénéficier au plus grand nombre.', 'icon-blue'),
+        ('🇨🇲', 'Ancrage local', 'Nos solutions sont conçues pour et avec les communautés camerounaises, en respectant leurs réalités.', 'icon-gold'),
+      ] %}
+        <div class="mission-card" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 50 }}">
+          <div class="mission-icon {{ valeur[3] }}">{{ valeur[0] }}</div>
+          <h3>{{ valeur[1] }}</h3>
+          <p>{{ valeur[2] }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+<!-- ── ÉQUIPE ───────────────────────────────────────────────── -->
+<section class="section" id="equipe">
+  <div class="container">
+    <div class="section-header">
+      <h2>L'équipe dirigeante</h2>
+      <p>Les femmes et hommes qui portent la vision d'ACRITEE au quotidien</p>
+    </div>
+
+    <div class="grid-3">
+      {% for membre in [
+        ('Dr. Exemple Nom', 'Président', 'Docteur en génie électrique, spécialiste des systèmes photovoltaïques. Enseignant-chercheur à l\'Université de Yaoundé I.', '🧑‍🔬'),
+        ('Pr. Exemple Nom', 'Vice-Présidente', 'Professeure en sciences de l\'environnement. Coordinatrice de plusieurs projets financés par l\'IRD et la GIZ.', '👩‍🏫'),
+        ('Dr. Exemple Nom', 'Secrétaire Général', 'Ingénieur en énergies renouvelables, expert en efficacité énergétique pour le bâtiment.', '👨‍💼'),
+        ('Mme Exemple Nom', 'Trésorière', 'Économiste spécialisée en financement de projets climatiques et mécanismes de marché carbone.', '👩‍💼'),
+        ('Dr. Exemple Nom', 'Responsable Recherche', 'Chercheur en biomasse et bioénergie. Coordinateur du laboratoire énergie d\'ACRITEE.', '🧑‍🔬'),
+        ('M. Exemple Nom', 'Responsable Formations', 'Ingénieur pédagogue, en charge de la conception et du déploiement des programmes de formation.', '👨‍🏫'),
+      ] %}
+        <div class="card" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 80 }}">
+          <div style="background:linear-gradient(135deg,var(--green-800),var(--blue-700));
+                      height:120px;display:flex;align-items:center;justify-content:center;
+                      font-size:52px;">
+            {{ membre[3] }}
+          </div>
+          <div class="card-body">
+            <h3 style="font-size:var(--text-lg);margin-bottom:0.25rem;">{{ membre[0] }}</h3>
+            <div style="color:var(--green-600);font-size:var(--text-sm);
+                        font-weight:600;margin-bottom:0.75rem;">
+              {{ membre[1] }}
+            </div>
+            <p>{{ membre[2] }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <p style="text-align:center;margin-top:2rem;color:var(--neutral-500);font-size:var(--text-sm);">
+      ℹ️ Les noms affichés sont des exemples. Mettez à jour via l'espace admin.
+    </p>
+  </div>
+</section>
+
+
+<!-- ── CHIFFRES CLÉS ───────────────────────────────────────── -->
+<section class="section section--dark">
+  <div class="container">
+    <div class="section-header">
+      <h2>ACRITEE en chiffres</h2>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;text-align:center;">
+      {% for chiffre in [
+        ('2018', 'Année de fondation'),
+        ('15+', 'Projets de recherche'),
+        ('500+', 'Professionnels formés'),
+        ('10+', 'Partenaires actifs'),
+      ] %}
+        <div data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+          <div style="font-family:var(--font-display);font-size:3rem;
+                      font-weight:700;color:var(--green-400);">
+            {{ chiffre[0] }}
+          </div>
+          <div style="color:rgba(255,255,255,0.6);font-size:var(--text-sm);
+                      text-transform:uppercase;letter-spacing:0.08em;margin-top:0.5rem;">
+            {{ chiffre[1] }}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+<!-- ── STATUTS & DOCUMENTS ─────────────────────────────────── -->
+<section class="section" id="statuts">
+  <div class="container">
+    <div class="section-header">
+      <h2>Documents officiels</h2>
+      <p>Transparence et gouvernance</p>
+    </div>
+    <div style="display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;">
+      {% for doc in [
+        ('📜', 'Statuts de l\'association', 'Acte constitutif et règles de gouvernance'),
+        ('📋', 'Règlement intérieur', 'Organisation et fonctionnement interne'),
+        ('📊', 'Rapport annuel 2024', 'Bilan des activités et comptes'),
+      ] %}
+        <div style="background:var(--neutral-100);border:1px solid var(--neutral-200);
+                    border-radius:12px;padding:1.5rem 2rem;text-align:center;
+                    min-width:200px;max-width:260px;">
+          <div style="font-size:36px;margin-bottom:0.75rem;">{{ doc[0] }}</div>
+          <div style="font-weight:700;color:var(--blue-800);
+                      margin-bottom:0.4rem;font-size:var(--text-sm);">
+            {{ doc[1] }}
+          </div>
+          <div style="color:var(--neutral-500);font-size:var(--text-xs);
+                      margin-bottom:1rem;">
+            {{ doc[2] }}
+          </div>
+          <a href="{{ url_for('public.contact') }}" class="btn btn-outline btn-sm">
+            📥 Demander
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+<!-- ── CTA ─────────────────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Rejoignez ACRITEE</h2>
+    <p>Chercheur, étudiant ou professionnel — votre place est dans notre communauté.</p>
+    <div class="cta-actions">
+      <a href="{{ url_for('public.contact') }}?sujet=adhesion" class="btn btn-primary btn-lg">
+        🤝 Devenir membre
+      </a>
+      <a href="{{ url_for('public.contact') }}" class="btn btn-secondary btn-lg">
+        ✉️ Nous contacter
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

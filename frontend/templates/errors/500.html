@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Erreur serveur (500) — ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Source Sans 3', sans-serif;
+      background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 100%);
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 2rem; color: white; text-align: center;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 32px 32px; pointer-events: none;
+    }
+    .error-code {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(6rem, 20vw, 12rem); font-weight: 700;
+      color: transparent; -webkit-text-stroke: 2px rgba(26,120,190,0.4);
+      line-height: 1; margin-bottom: 1rem;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.7; }
+    }
+    .error-icon { font-size: 4rem; margin-bottom: 1.5rem; display: block; }
+    h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.5rem, 4vw, 2.5rem); color: white; margin-bottom: 1rem; }
+    p { color: rgba(255,255,255,0.6); font-size: 1.1rem; max-width: 520px; line-height: 1.8; margin-bottom: 1rem; }
+    .info-box {
+      background: rgba(26,120,190,0.12);
+      border: 1px solid rgba(26,120,190,0.3);
+      border-radius: 10px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 2.5rem;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.5);
+      max-width: 480px;
+    }
+    .btn-group { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.8rem 1.75rem; border-radius: 8px;
+      font-family: inherit; font-size: 0.9rem; font-weight: 700;
+      text-decoration: none; transition: all 0.25s; border: 2px solid transparent;
+    }
+    .btn-primary { background: #22a362; color: white; border-color: #22a362; }
+    .btn-primary:hover { background: #155c38; transform: translateY(-2px); }
+    .btn-reload { background: #1a78be; color: white; border-color: #1a78be; cursor: pointer; }
+    .btn-reload:hover { background: #0e3d63; transform: translateY(-2px); }
+    .logo { position: fixed; top: 1.5rem; left: 1.5rem; display: flex; align-items: center; gap: 0.6rem; text-decoration: none; }
+    .logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg, #22a362, #1a78be); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .logo-name { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: white; }
+    .contact-note { margin-top: 2rem; font-size: 0.85rem; color: rgba(255,255,255,0.3); }
+    .contact-note a { color: #22a362; }
+  </style>
+</head>
+<body>
+  <a href="/" class="logo">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-name">ACRITEE</span>
+  </a>
+
+  <span class="error-icon">⚙️</span>
+  <div class="error-code">500</div>
+  <h1>Erreur serveur interne</h1>
+  <p>
+    Une erreur inattendue s'est produite sur notre serveur.
+    Notre équipe technique a été automatiquement notifiée et travaille
+    à résoudre le problème.
+  </p>
+  <div class="info-box">
+    🔄 Essayez de recharger la page dans quelques instants.<br/>
+    Si le problème persiste, contactez-nous à
+    <strong>contact@acritee.org</strong>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-reload" onclick="window.location.reload()">
+      🔄 Recharger la page
+    </button>
+    <a href="/" class="btn btn-primary">🏠 Accueil</a>
+  </div>
+
+  <div class="contact-note">
+    Besoin d'aide immédiate ?
+    <a href="/contact">Contactez notre équipe</a>
+  </div>
+
+</body>
+</html>

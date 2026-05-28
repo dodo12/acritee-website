@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Publications — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">📄 Publications scientifiques</h1>
+        <p class="page-subtitle">Gérez les soumissions et publications de l'association</p>
+      </div>
+    </div>
+
+    <!-- Statistiques rapides -->
+    <div class="mini-stats">
+      {% for label, key, color in [
+        ('Total',       'total',      'blue'),
+        ('Soumises',    'submitted',  'gold'),
+        ('En révision', 'in_review',  'blue'),
+        ('Acceptées',   'accepted',   'green'),
+        ('Publiées',    'published',  'green'),
+        ('Rejetées',    'rejected',   'red'),
+      ] %}
+        <a href="{{ url_for('admin.publications_list', status=key if key != 'total' else 'all') }}"
+           style="text-decoration:none;">
+          <div class="mini-stat {{ color }}">
+            <div class="mini-stat-val">{{ pub_stats[key] if pub_stats else 0 }}</div>
+            <div class="mini-stat-label">{{ label }}</div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- Filtres statut -->
+    <div class="filter-tabs">
+      {% for val, label in [
+        ('all',       'Toutes'),
+        ('submitted', '🟡 En attente'),
+        ('in_review', '🔵 En révision'),
+        ('accepted',  '✅ Acceptées'),
+        ('published', '🌐 Publiées'),
+        ('rejected',  '❌ Rejetées'),
+      ] %}
+        <a href="{{ url_for('admin.publications_list', status=val) }}"
+           class="filter-tab {{ 'active' if active_status == val else '' }}">
+          {{ label }}
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:35%;">Titre</th>
+            <th>Auteur(s)</th>
+            <th>Type</th>
+            <th>Domaine</th>
+            <th>Statut</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if publications %}
+            {% for pub in publications %}
+              <tr>
+                <!-- Titre -->
+                <td>
+                  <a href="{{ url_for('admin.publication_view', pub_id=pub.id) }}"
+                     class="cell-link">
+                    {{ pub.title[:55] }}{% if pub.title|length > 55 %}…{% endif %}
+                  </a>
+                  <div class="cell-sub">
+                    {% if pub.doi %}
+                      <span style="font-family:monospace;font-size:10px;
+                                   color:#1a78be;">{{ pub.doi }}</span>
+                    {% endif %}
+                    {% if pub.pdf_file %}
+                      <span style="color:#22a362;font-size:10px;">📄 PDF</span>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Auteurs -->
+                <td>
+                  <div style="font-size:0.82rem;">
+                    {{ pub.authors[:35] }}{% if pub.authors|length > 35 %}…{% endif %}
+                  </div>
+                  {% if pub.submitter_email %}
+                    <div class="cell-sub">{{ pub.submitter_email }}</div>
+                  {% endif %}
+                </td>
+
+                <!-- Type -->
+                <td>
+                  <span class="badge badge-{{
+                    'green' if pub.pub_type == 'article'
+                    else 'blue' if pub.pub_type == 'conference'
+                    else 'gold' }}">
+                    {{ pub.type_label }}
+                  </span>
+                </td>
+
+                <!-- Domaine -->
+                <td class="cell-muted" style="font-size:0.78rem;">
+                  {{ pub.domain or '—' }}
+                </td>
+
+                <!-- Statut -->
+                <td>
+                  <span class="badge badge-{{
+                    'gold'  if pub.status == 'submitted'
+                    else 'blue'  if pub.status == 'in_review'
+                    else 'green' if pub.status in ('accepted','published')
+                    else 'red' }}">
+                    {{ pub.status_label }}
+                  </span>
+                </td>
+
+                <!-- Date -->
+                <td class="cell-muted">
+                  {{ pub.submitted_at.strftime('%d/%m/%Y') if pub.submitted_at
+                     else pub.created_at.strftime('%d/%m/%Y') }}
+                </td>
+
+                <!-- Actions -->
+                <td>
+                  <div class="action-btns">
+                    <!-- Voir -->
+                    <a href="{{ url_for('admin.publication_view', pub_id=pub.id) }}"
+                       class="btn-icon" title="Voir la soumission">👁</a>
+
+                    <!-- Valider (si soumis ou en révision) -->
+                    {% if pub.status in ('submitted', 'in_review') %}
+                      <button type="button" class="btn-icon"
+                              title="Valider"
+                              style="color:#22a362;"
+                              onclick="openModal('accept-{{ pub.id }}')">✅</button>
+
+                      <button type="button" class="btn-icon btn-danger"
+                              title="Rejeter"
+                              onclick="openModal('reject-{{ pub.id }}')">❌</button>
+                    {% endif %}
+
+                    <!-- Publier (si accepté) -->
+                    {% if pub.status == 'accepted' %}
+                      <form method="POST"
+                            action="{{ url_for('admin.publication_publish', pub_id=pub.id) }}"
+                            onsubmit="return confirm('Publier cette publication ?');"
+                            style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <button type="submit" class="btn-icon" title="Publier"
+                                style="color:#1a78be;">🌐</button>
+                      </form>
+                    {% endif %}
+
+                    <!-- Supprimer -->
+                    <form method="POST"
+                          action="{{ url_for('admin.publication_delete', pub_id=pub.id) }}"
+                          onsubmit="return confirm('Supprimer définitivement cette publication ?');"
+                          style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn-icon btn-danger" title="Supprimer">🗑</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="empty-row">
+                <div class="empty-state">
+                  <span>📄</span>
+                  <p>Aucune publication trouvée pour ce filtre.</p>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      {% if pagination and pagination.pages > 1 %}
+        <div class="table-pagination">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.publications_list', page=pagination.prev_num,
+                       status=active_status) }}" class="page-btn">‹</a>
+          {% endif %}
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                             left_current=2, right_current=2) %}
+            {% if p %}
+              <a href="{{ url_for('admin.publications_list', page=p, status=active_status) }}"
+                 class="page-btn {{ 'active' if p == pagination.page else '' }}">{{ p }}</a>
+            {% else %}
+              <span class="page-btn disabled">…</span>
+            {% endif %}
+          {% endfor %}
+          {% if pagination.has_next %}
+            <a href="{{ url_for('admin.publications_list', page=pagination.next_num,
+                       status=active_status) }}" class="page-btn">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MODALES DE VALIDATION / REJET
+     ════════════════════════════════════════════════════════ -->
+{% if publications %}
+  {% for pub in publications %}
+
+    <!-- Modale ACCEPTER -->
+    {% if pub.status in ('submitted', 'in_review') %}
+      <div id="modal-accept-{{ pub.id }}" class="modal-overlay" style="display:none;">
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3>✅ Valider la publication</h3>
+            <button onclick="closeModal('accept-{{ pub.id }}')" class="modal-close">×</button>
+          </div>
+          <div class="modal-body">
+            <p style="color:#555;margin-bottom:1rem;font-size:0.875rem;">
+              <strong>{{ pub.title[:60] }}</strong>
+            </p>
+            <form method="POST"
+                  action="{{ url_for('admin.publication_accept', pub_id=pub.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <div class="form-group">
+                <label class="form-label">Commentaire pour l'auteur (optionnel)</label>
+                <textarea name="comment" class="form-textarea" rows="3"
+                          placeholder="Félicitations, votre article a été accepté…"></textarea>
+              </div>
+              <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+                <button type="button" onclick="closeModal('accept-{{ pub.id }}')"
+                        class="btn btn-outline">Annuler</button>
+                <button type="submit" class="btn btn-primary">✅ Confirmer l'acceptation</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modale REJETER -->
+      <div id="modal-reject-{{ pub.id }}" class="modal-overlay" style="display:none;">
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3>❌ Rejeter la soumission</h3>
+            <button onclick="closeModal('reject-{{ pub.id }}')" class="modal-close">×</button>
+          </div>
+          <div class="modal-body">
+            <p style="color:#555;margin-bottom:1rem;font-size:0.875rem;">
+              <strong>{{ pub.title[:60] }}</strong>
+            </p>
+            <form method="POST"
+                  action="{{ url_for('admin.publication_reject', pub_id=pub.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <div class="form-group">
+                <label class="form-label">
+                  Motif du rejet <span class="required">*</span>
+                </label>
+                <textarea name="comment" class="form-textarea" rows="4"
+                          placeholder="Expliquez les raisons du rejet et les améliorations possibles…"
+                          required></textarea>
+                <small class="form-hint">Ce commentaire sera visible par l'auteur.</small>
+              </div>
+              <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+                <button type="button" onclick="closeModal('reject-{{ pub.id }}')"
+                        class="btn btn-outline">Annuler</button>
+                <button type="submit" class="btn btn-danger">❌ Confirmer le rejet</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+  {% endfor %}
+{% endif %}
+
+<!-- Styles modales -->
+<style>
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+  }
+  .modal-box {
+    background: white; border-radius: 12px;
+    width: 100%; max-width: 500px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: modal-in 0.25s ease;
+  }
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  .modal-header h3 { font-size: 1.1rem; color: #0e3d63; }
+  .modal-close {
+    background: none; border: none; font-size: 22px;
+    color: #888; cursor: pointer; line-height: 1; padding: 0;
+  }
+  .modal-close:hover { color: #e53e3e; }
+  .modal-body { padding: 1.5rem; }
+</style>
+
+<script>
+  function openModal(id) {
+    document.getElementById('modal-' + id).style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal(id) {
+    document.getElementById('modal-' + id).style.display = 'none';
+    document.body.style.overflow = '';
+  }
+  /* Fermer en cliquant en dehors */
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === this) {
+        this.style.display = 'none';
+        document.body.style.overflow = '';
+      }
+    });
+  });
+  /* Fermer avec Échap */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-overlay').forEach(m => {
+        m.style.display = 'none';
+      });
+      document.body.style.overflow = '';
+    }
+  });
+</script>
+
+</body>
+</html>

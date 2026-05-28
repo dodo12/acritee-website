@@ -1,0 +1,48 @@
+# ============================================================
+# ACRITEE — .gitignore
+# Fichiers à NE JAMAIS envoyer sur GitHub
+# ============================================================
+
+# Configuration sensible
+.env
+.env.production
+*.env
+.env.*
+
+# Base de données
+*.db
+*.sqlite
+*.sqlite3
+backups/
+
+# Environnement virtuel Python
+venv/
+env/
+.venv/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Fichiers uploadés (trop lourds pour GitHub)
+frontend/static/images/uploads/
+
+# Logs
+*.log
+logs/
+
+# IDE et éditeurs
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Scripts sensibles (à supprimer après usage)
+changer_mdp_admin.py
+generer_env_production.py
+tester_site.py

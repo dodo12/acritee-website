@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+
+{% block title %}Partenaires — ACRITEE{% endblock %}
+{% block meta_desc %}Découvrez les partenaires académiques, institutionnels et privés d'ACRITEE qui soutiennent la recherche et l'innovation en énergie et environnement au Cameroun.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>Partenaires</span>
+    </div>
+    <h1>Nos partenaires</h1>
+    <p>Universités, institutions, entreprises et organisations qui font confiance à ACRITEE.</p>
+  </div>
+</section>
+
+
+<!-- ── PARTENAIRES PAR CATÉGORIE ───────────────────────────── -->
+<section class="section">
+  <div class="container">
+
+    {% if grouped %}
+      {% for categorie, partenaires in grouped.items() %}
+        <div style="margin-bottom:3.5rem;">
+          <!-- En-tête catégorie -->
+          <div style="display:flex;align-items:center;gap:1rem;
+                      margin-bottom:2rem;">
+            <h2 style="font-size:var(--text-2xl);color:var(--blue-800);">
+              {{ categorie }}
+            </h2>
+            <div style="flex:1;height:2px;
+                        background:linear-gradient(90deg,var(--green-200),transparent);
+                        border-radius:2px;">
+            </div>
+            <span class="badge badge-green">
+              {{ partenaires|length }} partenaire(s)
+            </span>
+          </div>
+
+          <!-- Grille partenaires -->
+          <div class="grid-3">
+            {% for p in partenaires %}
+              <div style="background:white;border-radius:var(--radius-lg);
+                          padding:1.75rem;box-shadow:var(--shadow-md);
+                          display:flex;flex-direction:column;align-items:center;
+                          text-align:center;gap:1rem;
+                          transition:all var(--transition);
+                          border:1px solid var(--neutral-100);"
+                   data-aos="fade-up"
+                   data-aos-delay="{{ loop.index0 % 3 * 100 }}"
+                   onmouseover="this.style.transform='translateY(-6px)';
+                                this.style.boxShadow='var(--shadow-xl)';
+                                this.style.borderColor='var(--green-300)'"
+                   onmouseout="this.style.transform='';
+                               this.style.boxShadow='var(--shadow-md)';
+                               this.style.borderColor='var(--neutral-100)'">
+
+                <!-- Logo -->
+                {% if p.logo %}
+                  <img src="{{ url_for('static', filename='images/uploads/' ~ p.logo) }}"
+                       alt="Logo {{ p.name }}"
+                       loading="lazy"
+                       style="max-height:80px;max-width:160px;
+                              object-fit:contain;filter:grayscale(20%);" />
+                {% else %}
+                  <div style="width:80px;height:80px;
+                              background:linear-gradient(135deg,var(--blue-700),var(--green-700));
+                              border-radius:var(--radius-lg);
+                              display:flex;align-items:center;justify-content:center;
+                              color:white;font-size:28px;font-weight:700;">
+                    {{ p.name[0].upper() }}
+                  </div>
+                {% endif %}
+
+                <!-- Nom -->
+                <div>
+                  <h3 style="font-size:var(--text-base);color:var(--blue-800);
+                             margin-bottom:0.35rem;line-height:1.3;">
+                    {{ p.name }}
+                  </h3>
+                  {% if p.country %}
+                    <div style="font-size:var(--text-xs);color:var(--neutral-400);">
+                      🌍 {{ p.country }}
+                    </div>
+                  {% endif %}
+                </div>
+
+                <!-- Description -->
+                {% if p.description %}
+                  <p style="font-size:var(--text-sm);color:var(--neutral-500);
+                             line-height:1.7;">
+                    {{ p.description[:120] }}{% if p.description|length > 120 %}…{% endif %}
+                  </p>
+                {% endif %}
+
+                <!-- Lien -->
+                {% if p.website %}
+                  <a href="{{ p.website }}" target="_blank" rel="noopener noreferrer"
+                     class="btn btn-outline btn-sm" style="margin-top:auto;">
+                    🌐 Visiter le site
+                  </a>
+                {% endif %}
+
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+
+    {% else %}
+      <!-- ── DONNÉES DE DÉMONSTRATION ──────────────────────── -->
+
+      <!-- Académiques -->
+      <div style="margin-bottom:3.5rem;">
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;">
+          <h2 style="font-size:var(--text-2xl);color:var(--blue-800);">
+            🎓 Académiques
+          </h2>
+          <div style="flex:1;height:2px;
+                      background:linear-gradient(90deg,var(--green-200),transparent);
+                      border-radius:2px;"></div>
+        </div>
+        <div class="grid-3">
+          {% for p in [
+            ('ENSET d\'Ebolowa','École Normale Supérieure d\'Enseignement Technique d\'Ebolowa, partenaire principal et siège opérationnel d\'ACRITEE.','Cameroun','#'),
+            ('Université de Yaoundé I','Collaboration en recherche et co-encadrement de thèses dans les domaines de l\'énergie et de l\'environnement.','Cameroun','#'),
+            ('École Polytechnique de Yaoundé','Partenariat pour les formations d\'ingénieurs et les projets de recherche appliquée en génie électrique.','Cameroun','#'),
+            ('Université de Douala','Collaboration scientifique et organisation conjointe de séminaires sur les énergies renouvelables.','Cameroun','#'),
+            ('ENSAI Ngaoundéré','École Nationale Supérieure des Sciences Agro-Industrielles — partenaire pour la valorisation de la biomasse.','Cameroun','#'),
+            ('Université de Dschang','Coopération dans le domaine de la recherche sur les ressources hydriques et l\'hydroélectricité.','Cameroun','#'),
+          ] %}
+            <div style="background:white;border-radius:var(--radius-lg);
+                        padding:1.75rem;box-shadow:var(--shadow-md);
+                        display:flex;flex-direction:column;align-items:center;
+                        text-align:center;gap:1rem;
+                        border:1px solid var(--neutral-100);
+                        transition:all var(--transition);"
+                 data-aos="fade-up" data-aos-delay="{{ loop.index0 % 3 * 100 }}"
+                 onmouseover="this.style.transform='translateY(-6px)';this.style.borderColor='var(--green-300)';this.style.boxShadow='var(--shadow-xl)'"
+                 onmouseout="this.style.transform='';this.style.borderColor='var(--neutral-100)';this.style.boxShadow='var(--shadow-md)'">
+              <div style="width:72px;height:72px;
+                          background:linear-gradient(135deg,var(--blue-700),var(--green-700));
+                          border-radius:var(--radius-lg);display:flex;
+                          align-items:center;justify-content:center;
+                          color:white;font-size:26px;font-weight:700;">
+                {{ p[0][0] }}
+              </div>
+              <div>
+                <h3 style="font-size:var(--text-base);color:var(--blue-800);
+                           margin-bottom:0.35rem;line-height:1.3;">{{ p[0] }}</h3>
+                <div style="font-size:var(--text-xs);color:var(--neutral-400);">
+                  🌍 {{ p[2] }}
+                </div>
+              </div>
+              <p style="font-size:var(--text-sm);color:var(--neutral-500);
+                         line-height:1.7;">{{ p[1] }}</p>
+              <a href="{{ p[3] }}" class="btn btn-outline btn-sm"
+                 style="margin-top:auto;">🌐 Visiter</a>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Institutionnels -->
+      <div style="margin-bottom:3.5rem;">
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;">
+          <h2 style="font-size:var(--text-2xl);color:var(--blue-800);">
+            🏛 Institutionnels
+          </h2>
+          <div style="flex:1;height:2px;
+                      background:linear-gradient(90deg,var(--blue-200),transparent);
+                      border-radius:2px;"></div>
+        </div>
+        <div class="grid-3">
+          {% for p in [
+            ('MINEE Cameroun','Ministère de l\'Eau et de l\'Énergie du Cameroun — partenaire institutionnel clé pour les politiques énergétiques nationales.','Cameroun'),
+            ('MINRESI','Ministère de la Recherche Scientifique et de l\'Innovation — soutien aux projets de recherche d\'ACRITEE.','Cameroun'),
+            ('ARSEL','Agence de Régulation du Secteur de l\'Électricité — collaboration sur les normes et standards du secteur.','Cameroun'),
+          ] %}
+            <div style="background:white;border-radius:var(--radius-lg);
+                        padding:1.75rem;box-shadow:var(--shadow-md);
+                        display:flex;flex-direction:column;align-items:center;
+                        text-align:center;gap:1rem;
+                        border:1px solid var(--neutral-100);
+                        transition:all var(--transition);"
+                 data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}"
+                 onmouseover="this.style.transform='translateY(-6px)';this.style.borderColor='var(--blue-300)';this.style.boxShadow='var(--shadow-xl)'"
+                 onmouseout="this.style.transform='';this.style.borderColor='var(--neutral-100)';this.style.boxShadow='var(--shadow-md)'">
+              <div style="width:72px;height:72px;
+                          background:linear-gradient(135deg,var(--blue-600),var(--blue-800));
+                          border-radius:var(--radius-lg);display:flex;
+                          align-items:center;justify-content:center;
+                          color:white;font-size:26px;font-weight:700;">
+                {{ p[0][0] }}
+              </div>
+              <div>
+                <h3 style="font-size:var(--text-base);color:var(--blue-800);
+                           margin-bottom:0.35rem;">{{ p[0] }}</h3>
+                <div style="font-size:var(--text-xs);color:var(--neutral-400);">
+                  🌍 {{ p[2] }}
+                </div>
+              </div>
+              <p style="font-size:var(--text-sm);color:var(--neutral-500);
+                         line-height:1.7;">{{ p[1] }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Internationaux -->
+      <div style="margin-bottom:3.5rem;">
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;">
+          <h2 style="font-size:var(--text-2xl);color:var(--blue-800);">
+            🌍 Organisations internationales
+          </h2>
+          <div style="flex:1;height:2px;
+                      background:linear-gradient(90deg,var(--gold),transparent);
+                      border-radius:2px;"></div>
+        </div>
+        <div class="grid-3">
+          {% for p in [
+            ('IRD France','Institut de Recherche pour le Développement — partenaire dans les programmes de recherche sur les ressources naturelles et l\'environnement.','France'),
+            ('GIZ Cameroun','Deutsche Gesellschaft für Internationale Zusammenarbeit — soutien aux projets d\'efficacité énergétique et d\'accès à l\'énergie.','Allemagne / Cameroun'),
+            ('UNDP / PNUD','Programme des Nations Unies pour le Développement — collaboration sur les objectifs de développement durable en énergie propre.','International'),
+          ] %}
+            <div style="background:white;border-radius:var(--radius-lg);
+                        padding:1.75rem;box-shadow:var(--shadow-md);
+                        display:flex;flex-direction:column;align-items:center;
+                        text-align:center;gap:1rem;
+                        border:1px solid var(--neutral-100);
+                        transition:all var(--transition);"
+                 data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}"
+                 onmouseover="this.style.transform='translateY(-6px)';this.style.borderColor='var(--gold)';this.style.boxShadow='var(--shadow-xl)'"
+                 onmouseout="this.style.transform='';this.style.borderColor='var(--neutral-100)';this.style.boxShadow='var(--shadow-md)'">
+              <div style="width:72px;height:72px;
+                          background:linear-gradient(135deg,#a07c10,var(--gold));
+                          border-radius:var(--radius-lg);display:flex;
+                          align-items:center;justify-content:center;
+                          color:white;font-size:26px;font-weight:700;">
+                {{ p[0][0] }}
+              </div>
+              <div>
+                <h3 style="font-size:var(--text-base);color:var(--blue-800);
+                           margin-bottom:0.35rem;">{{ p[0] }}</h3>
+                <div style="font-size:var(--text-xs);color:var(--neutral-400);">
+                  🌍 {{ p[2] }}
+                </div>
+              </div>
+              <p style="font-size:var(--text-sm);color:var(--neutral-500);
+                         line-height:1.7;">{{ p[1] }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    {% endif %}
+  </div>
+</section>
+
+
+<!-- ── DEVENIR PARTENAIRE ────────────────────────────────────── -->
+<section class="section section--gray">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;
+                gap:3rem;align-items:center;">
+
+      <div data-aos="fade-right">
+        <span class="badge badge-green" style="margin-bottom:1rem;">
+          Rejoignez-nous
+        </span>
+        <h2 style="font-size:var(--text-3xl);color:var(--blue-800);
+                   margin-bottom:1rem;line-height:1.2;">
+          Devenez partenaire d'ACRITEE
+        </h2>
+        <p style="color:var(--neutral-500);line-height:1.8;margin-bottom:1.5rem;">
+          En rejoignant le réseau ACRITEE, vous intégrez un écosystème dynamique
+          dédié à l'innovation énergétique en Afrique centrale. Nos partenariats
+          sont construits sur des bases solides de collaboration et de bénéfice mutuel.
+        </p>
+
+        <!-- Avantages -->
+        <div style="display:flex;flex-direction:column;gap:0.75rem;
+                    margin-bottom:2rem;">
+          {% for avantage in [
+            ('🔬', 'Accès aux résultats de recherche en avant-première'),
+            ('🎓', 'Formation de vos équipes à tarif préférentiel'),
+            ('📢', 'Visibilité dans nos publications et événements'),
+            ('🤝', 'Réseau de +50 experts en énergie et environnement'),
+            ('📄', 'Co-signature de publications scientifiques'),
+            ('🌍', 'Rayonnement régional et international'),
+          ] %}
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              <span style="font-size:20px;">{{ avantage[0] }}</span>
+              <span style="font-size:var(--text-sm);color:var(--neutral-600);">
+                {{ avantage[1] }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <a href="{{ url_for('public.contact') }}?sujet=partenariat-recherche"
+           class="btn btn-primary btn-lg">
+          📩 Nous contacter pour un partenariat
+        </a>
+      </div>
+
+      <!-- Types de partenariat -->
+      <div data-aos="fade-left">
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          {% for type_p in [
+            ('🎓','Partenariat académique',
+             'Échange de chercheurs, co-encadrement de thèses, accès aux laboratoires et bibliothèques.',
+             'green'),
+            ('🏛','Partenariat institutionnel',
+             'Collaboration sur les politiques énergétiques, appui aux programmes gouvernementaux.',
+             'blue'),
+            ('🏭','Partenariat entreprise',
+             'R&D conjointe, transfert de technologie, expertise technique pour vos projets.',
+             'gold'),
+            ('🌍','Partenariat ONG / International',
+             'Projets de développement, accès à l\'énergie pour les communautés rurales.',
+             'green'),
+          ] %}
+            <div style="background:white;border-radius:var(--radius-md);
+                        padding:1.25rem;box-shadow:var(--shadow-sm);
+                        display:flex;gap:1rem;align-items:flex-start;
+                        border-left:3px solid var(--{{ type_p[3] }}-500);">
+              <span style="font-size:24px;flex-shrink:0;">{{ type_p[0] }}</span>
+              <div>
+                <div style="font-weight:700;color:var(--blue-800);
+                            margin-bottom:0.25rem;font-size:var(--text-base);">
+                  {{ type_p[1] }}
+                </div>
+                <p style="font-size:var(--text-sm);color:var(--neutral-500);
+                           line-height:1.6;">
+                  {{ type_p[2] }}
+                </p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ── CTA final ─────────────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Construisons ensemble l'avenir énergétique de l'Afrique</h2>
+    <p>Chaque partenariat est unique. Parlons de votre projet.</p>
+    <div class="cta-actions">
+      <a href="{{ url_for('public.contact') }}?sujet=partenariat-recherche"
+         class="btn btn-primary btn-lg">
+        🤝 Devenir partenaire
+      </a>
+      <a href="{{ url_for('public.about') }}"
+         class="btn btn-secondary btn-lg">
+        📖 En savoir plus sur ACRITEE
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

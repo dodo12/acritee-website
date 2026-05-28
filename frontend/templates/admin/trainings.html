@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formations — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">🎓 Formations</h1>
+        <p class="page-subtitle">Gérez les programmes de formation d'ACRITEE</p>
+      </div>
+      <a href="{{ url_for('admin.training_create') }}" class="btn btn-primary">
+        + Nouvelle formation
+      </a>
+    </div>
+
+    <!-- Mini stats -->
+    <div class="mini-stats" style="grid-template-columns:repeat(5,1fr);">
+      {% set all_t = trainings if trainings else [] %}
+      {% for label, color, val in [
+        ('Total',        'blue',  all_t|length),
+        ('Publiées',     'green', all_t|selectattr('is_published')|list|length),
+        ('Certifiantes', 'gold',  all_t|selectattr('is_certified')|list|length),
+        ('Gratuites',    'green', all_t|selectattr('is_free')|list|length),
+        ('En vedette',   'gold',  all_t|selectattr('is_featured')|list|length),
+      ] %}
+        <div class="mini-stat {{ color }}">
+          <div class="mini-stat-val">{{ val }}</div>
+          <div class="mini-stat-label">{{ label }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:32%;">Formation</th>
+            <th>Catégorie</th>
+            <th>Niveau</th>
+            <th>Format</th>
+            <th>Prix</th>
+            <th>Inscriptions</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if trainings %}
+            {% for t in trainings %}
+              <tr>
+
+                <!-- Titre -->
+                <td>
+                  <a href="{{ url_for('admin.training_edit', tid=t.id) }}"
+                     class="cell-link">
+                    {{ t.title[:50] }}{% if t.title|length > 50 %}…{% endif %}
+                  </a>
+                  <div class="cell-sub">
+                    {% if t.trainer_name %}👨‍🏫 {{ t.trainer_name }}{% endif %}
+                    {% if t.duration %} · ⏱ {{ t.duration }}{% endif %}
+                    {% if t.next_session %}
+                      · 📅 {{ t.next_session_display }}
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Catégorie -->
+                <td>
+                  <span class="badge badge-blue">
+                    {{ t.category_label }}
+                  </span>
+                </td>
+
+                <!-- Niveau -->
+                <td>
+                  <span style="font-size:0.78rem;font-weight:600;
+                               color:{{
+                                 '#22a362' if t.level == 'debutant'
+                                 else '#e8b84b' if t.level == 'intermediaire'
+                                 else '#e88a4b' if t.level == 'avance'
+                                 else '#e53e3e'
+                               }};">
+                    {{ t.level_label }}
+                  </span>
+                </td>
+
+                <!-- Format -->
+                <td class="cell-muted" style="font-size:0.78rem;">
+                  {{ t.format_label }}
+                </td>
+
+                <!-- Prix -->
+                <td>
+                  {% if t.is_free %}
+                    <span class="badge badge-green">🆓 Gratuit</span>
+                  {% elif t.price %}
+                    <span style="font-size:0.82rem;font-weight:600;
+                                 color:#1c1c1c;">{{ t.price }}</span>
+                  {% else %}
+                    <span class="cell-muted">—</span>
+                  {% endif %}
+                  {% if t.is_certified %}
+                    <div style="margin-top:2px;">
+                      <span class="badge badge-gold" style="font-size:9px;">
+                        🏆 Certifiant
+                      </span>
+                    </div>
+                  {% endif %}
+                </td>
+
+                <!-- Inscriptions -->
+                <td>
+                  <div style="font-size:0.82rem;font-weight:700;
+                               color:#22a362;">
+                    {{ t.registrations or 0 }}
+                  </div>
+                  <div class="cell-sub">inscription(s)</div>
+                </td>
+
+                <!-- Statut -->
+                <td>
+                  <div style="display:flex;flex-direction:column;gap:0.25rem;">
+                    <span class="badge {{ 'badge-green' if t.is_published else 'badge-gray' }}">
+                      {{ '🌐 Publié' if t.is_published else '📝 Masqué' }}
+                    </span>
+                    {% if t.is_featured %}
+                      <span class="badge badge-gold">⭐ Une</span>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Actions -->
+                <td>
+                  <div class="action-btns">
+                    <a href="{{ url_for('public.training_detail', slug=t.slug) }}"
+                       target="_blank" class="btn-icon" title="Voir">👁</a>
+                    <a href="{{ url_for('admin.training_edit', tid=t.id) }}"
+                       class="btn-icon" title="Modifier">✏️</a>
+                    <form method="POST"
+                          action="{{ url_for('admin.training_delete', tid=t.id) }}"
+                          onsubmit="return confirm('Supprimer cette formation ?');"
+                          style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn-icon btn-danger"
+                              title="Supprimer">🗑</button>
+                    </form>
+                  </div>
+                </td>
+
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="8" class="empty-row">
+                <div class="empty-state">
+                  <span>🎓</span>
+                  <p>Aucune formation trouvée.</p>
+                  <a href="{{ url_for('admin.training_create') }}"
+                     class="btn btn-primary btn-sm">
+                    Créer la première formation
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      {% if pagination and pagination.pages > 1 %}
+        <div class="table-pagination">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.trainings_list', page=pagination.prev_num) }}"
+               class="page-btn">‹</a>
+          {% endif %}
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                             left_current=2, right_current=2) %}
+            {% if p %}
+              <a href="{{ url_for('admin.trainings_list', page=p) }}"
+                 class="page-btn {{ 'active' if p == pagination.page else '' }}">
+                {{ p }}
+              </a>
+            {% else %}
+              <span class="page-btn disabled">…</span>
+            {% endif %}
+          {% endfor %}
+          {% if pagination.has_next %}
+            <a href="{{ url_for('admin.trainings_list', page=pagination.next_num) }}"
+               class="page-btn">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

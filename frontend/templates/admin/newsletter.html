@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Newsletter — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+  <style>
+    .search-box {
+      position: relative;
+      max-width: 320px;
+    }
+    .search-box input {
+      padding-left: 2.25rem;
+    }
+    .search-box::before {
+      content: '🔍';
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .growth-bar {
+      height: 6px;
+      background: #e0e0e0;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .growth-fill {
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #22a362, #1a78be);
+      transition: width 1s ease;
+    }
+  </style>
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">📧 Newsletter</h1>
+        <p class="page-subtitle">Gérez les abonnés à la newsletter ACRITEE</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;">
+        <a href="{{ url_for('admin.newsletter_export') }}"
+           class="btn btn-primary">
+          📥 Exporter CSV
+        </a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="mini-stats" style="grid-template-columns:repeat(3,1fr);
+                                    margin-bottom:1.5rem;">
+      <div class="mini-stat green">
+        <div class="mini-stat-val">{{ count or 0 }}</div>
+        <div class="mini-stat-label">Abonnés actifs</div>
+        <div class="growth-bar">
+          <div class="growth-fill" style="width:{{ [count / 500 * 100, 100]|min if count else 0 }}%;"></div>
+        </div>
+      </div>
+      <div class="mini-stat blue">
+        <div class="mini-stat-val">
+          {{ subscribers|length if subscribers else 0 }}
+        </div>
+        <div class="mini-stat-label">Affichés</div>
+      </div>
+      <div class="mini-stat gold">
+        <div class="mini-stat-val">
+          {% if subscribers and subscribers|length > 0 %}
+            {{ subscribers[0].created_at.strftime('%d/%m/%Y') }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+        <div class="mini-stat-label">Dernier inscrit</div>
+      </div>
+    </div>
+
+    <!-- Barre outils -->
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap;">
+
+      <!-- Recherche locale -->
+      <div class="search-box">
+        <input type="text" id="search-subs" class="form-input"
+               placeholder="Rechercher un abonné…"
+               oninput="filterSubscribers(this.value)" />
+      </div>
+
+      <!-- Info export -->
+      <div style="font-size:0.82rem;color:#888;display:flex;align-items:center;gap:0.5rem;">
+        <span>💡</span>
+        <span>
+          Exportez la liste CSV pour l'importer dans
+          <strong>Mailchimp</strong>, <strong>Brevo</strong> ou votre outil d'emailing.
+        </span>
+      </div>
+    </div>
+
+    <!-- Table abonnés -->
+    <div class="table-card">
+      <table class="data-table" id="subs-table">
+        <thead>
+          <tr>
+            <th style="width:3%;">#</th>
+            <th style="width:35%;">Email</th>
+            <th style="width:30%;">Nom</th>
+            <th>Date d'inscription</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="subs-tbody">
+          {% if subscribers %}
+            {% for sub in subscribers %}
+              <tr data-search="{{ sub.email }} {{ sub.name or '' }}"
+                  id="sub-row-{{ sub.id }}">
+
+                <!-- Numéro -->
+                <td class="cell-muted" style="font-size:0.75rem;">
+                  {{ loop.index }}
+                </td>
+
+                <!-- Email -->
+                <td>
+                  <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <div style="width:28px;height:28px;border-radius:50%;
+                                background:linear-gradient(135deg,#22a362,#1a78be);
+                                display:flex;align-items:center;justify-content:center;
+                                color:white;font-size:11px;font-weight:700;flex-shrink:0;">
+                      {{ sub.email[0].upper() }}
+                    </div>
+                    <a href="mailto:{{ sub.email }}"
+                       style="color:#1a78be;font-size:0.875rem;font-weight:500;">
+                      {{ sub.email }}
+                    </a>
+                  </div>
+                </td>
+
+                <!-- Nom -->
+                <td class="cell-muted">
+                  {{ sub.name or '—' }}
+                </td>
+
+                <!-- Date -->
+                <td class="cell-muted" style="font-size:0.78rem;">
+                  {{ sub.created_at.strftime('%d %b %Y') }}<br/>
+                  <span style="font-size:10px;">
+                    {{ sub.created_at.strftime('%H:%M') }}
+                  </span>
+                </td>
+
+                <!-- Statut -->
+                <td>
+                  <span class="badge {{ 'badge-green' if sub.is_active else 'badge-gray' }}">
+                    {{ '✅ Actif' if sub.is_active else '⬜ Désabonné' }}
+                  </span>
+                </td>
+
+                <!-- Actions -->
+                <td>
+                  <div class="action-btns">
+                    <a href="mailto:{{ sub.email }}"
+                       class="btn-icon" title="Envoyer un email">📧</a>
+                    <button onclick="copyToClipboard('{{ sub.email }}')"
+                            class="btn-icon" title="Copier l'email">📋</button>
+                  </div>
+                </td>
+
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr id="empty-row">
+              <td colspan="6" class="empty-row">
+                <div class="empty-state">
+                  <span>📧</span>
+                  <p>Aucun abonné pour le moment.</p>
+                  <small style="color:#aaa;">
+                    Les inscriptions via le formulaire du site apparaîtront ici.
+                  </small>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <!-- Résultat recherche vide -->
+      <div id="no-results"
+           style="display:none;text-align:center;padding:2rem;color:#888;">
+        <div style="font-size:2rem;margin-bottom:0.5rem;">🔍</div>
+        <p>Aucun abonné ne correspond à votre recherche.</p>
+      </div>
+
+      <!-- Pagination -->
+      {% if pagination and pagination.pages > 1 %}
+        <div class="table-pagination">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.newsletter_list', page=pagination.prev_num) }}"
+               class="page-btn">‹</a>
+          {% endif %}
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                             left_current=2, right_current=2) %}
+            {% if p %}
+              <a href="{{ url_for('admin.newsletter_list', page=p) }}"
+                 class="page-btn {{ 'active' if p == pagination.page else '' }}">
+                {{ p }}
+              </a>
+            {% else %}
+              <span class="page-btn disabled">…</span>
+            {% endif %}
+          {% endfor %}
+          {% if pagination.has_next %}
+            <a href="{{ url_for('admin.newsletter_list', page=pagination.next_num) }}"
+               class="page-btn">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+    </div>
+
+    <!-- Guide utilisation -->
+    <div style="margin-top:1.5rem;display:grid;
+                grid-template-columns:repeat(3,1fr);gap:1rem;">
+      {% for step in [
+        ('📥','Exporter CSV',
+         'Cliquez sur "Exporter CSV" pour télécharger la liste complète des abonnés actifs.'),
+        ('📤','Importer dans votre outil',
+         'Importez le fichier CSV dans Mailchimp, Brevo, Mailjet ou tout autre outil d\'emailing.'),
+        ('✉️','Envoyer votre newsletter',
+         'Rédigez et envoyez votre newsletter depuis votre plateforme d\'emailing habituelle.'),
+      ] %}
+        <div style="background:white;border-radius:10px;padding:1.25rem;
+                    box-shadow:0 2px 8px rgba(0,0,0,0.06);
+                    display:flex;gap:0.75rem;align-items:flex-start;">
+          <span style="font-size:24px;flex-shrink:0;">{{ step[0] }}</span>
+          <div>
+            <div style="font-weight:700;color:#0e3d63;margin-bottom:0.3rem;
+                        font-size:0.875rem;">{{ step[1] }}</div>
+            <div style="font-size:0.78rem;color:#888;line-height:1.6;">
+              {{ step[2] }}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ── Filtrage local des abonnés ─────────────────────────── */
+function filterSubscribers(query) {
+  const q       = query.toLowerCase().trim();
+  const rows    = document.querySelectorAll('#subs-tbody tr[data-search]');
+  const noRes   = document.getElementById('no-results');
+  let   visible = 0;
+
+  rows.forEach(row => {
+    const text  = row.getAttribute('data-search').toLowerCase();
+    const show  = !q || text.includes(q);
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  if (noRes) {
+    noRes.style.display = (visible === 0 && q) ? 'block' : 'none';
+  }
+}
+
+/* ── Copier email dans le presse-papier ─────────────────── */
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    /* Feedback toast temporaire */
+    const toast = document.createElement('div');
+    toast.textContent = '✅ Email copié !';
+    toast.style.cssText = `
+      position:fixed;bottom:2rem;right:2rem;z-index:9999;
+      background:#22a362;color:white;padding:0.6rem 1.25rem;
+      border-radius:8px;font-size:0.875rem;font-weight:600;
+      box-shadow:0 4px 16px rgba(34,163,98,0.3);
+      animation:fade-in 0.2s ease;
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2500);
+  }).catch(() => {
+    alert('Email : ' + text);
+  });
+}
+</script>
+
+</body>
+</html>

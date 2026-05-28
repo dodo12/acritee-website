@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+
+{% block title %}Publications scientifiques — ACRITEE{% endblock %}
+{% block meta_desc %}Consultez et téléchargez les publications scientifiques d'ACRITEE : articles, communications de conférence, posters et rapports techniques en énergie et environnement.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>Publications</span>
+    </div>
+    <h1>Publications scientifiques</h1>
+    <p>Articles, communications et rapports techniques produits par ACRITEE et ses membres.</p>
+  </div>
+</section>
+
+
+<!-- ── CONTENU PRINCIPAL ────────────────────────────────────── -->
+<section class="section">
+  <div class="container">
+
+    <!-- Barre de recherche -->
+    <form method="GET" action="{{ url_for('public.publications') }}" id="search-form">
+      <div style="display:flex;gap:0.75rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+        <div style="flex:1;min-width:240px;position:relative;">
+          <input type="text"
+                 name="q"
+                 value="{{ search_query }}"
+                 placeholder="🔍 Titre, auteur, mot-clé…"
+                 class="form-input" />
+        </div>
+        <button type="submit" class="btn btn-primary">Rechercher</button>
+        {% if search_query %}
+          <a href="{{ url_for('public.publications') }}" class="btn btn-outline">
+            ✕ Effacer
+          </a>
+        {% endif %}
+      </div>
+
+      <!-- Filtres -->
+      <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:2rem;
+                  padding:1rem 1.25rem;background:var(--neutral-100);
+                  border-radius:var(--radius-md);">
+
+        <!-- Filtre Type -->
+        <div>
+          <div style="font-size:var(--text-xs);font-weight:700;
+                      text-transform:uppercase;letter-spacing:0.08em;
+                      color:var(--neutral-500);margin-bottom:0.5rem;">
+            Type
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+            <a href="{{ url_for('public.publications', domaine=active_domain, q=search_query) }}"
+               class="filter-btn {{ 'active' if active_type == 'all' else '' }}">
+              Tous
+            </a>
+            {% for t in pub_types %}
+              <a href="{{ url_for('public.publications', type=t, domaine=active_domain, q=search_query) }}"
+                 class="filter-btn {{ 'active' if active_type == t else '' }}">
+                {{ {'article':'Article','conference':'Conférence','poster':'Poster',
+                    'rapport':'Rapport','these':'Thèse'}.get(t, t)|capitalize }}
+              </a>
+            {% endfor %}
+            {% if not pub_types %}
+              {% for t, label in [('article','Article'),('conference','Conférence'),
+                                   ('poster','Poster'),('rapport','Rapport')] %}
+                <a href="{{ url_for('public.publications', type=t) }}"
+                   class="filter-btn {{ 'active' if active_type == t else '' }}">
+                  {{ label }}
+                </a>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Filtre Domaine -->
+        <div>
+          <div style="font-size:var(--text-xs);font-weight:700;
+                      text-transform:uppercase;letter-spacing:0.08em;
+                      color:var(--neutral-500);margin-bottom:0.5rem;">
+            Domaine
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+            <a href="{{ url_for('public.publications', type=active_type, q=search_query) }}"
+               class="filter-btn {{ 'active' if active_domain == 'all' else '' }}">
+              Tous
+            </a>
+            {% for d in domains %}
+              <a href="{{ url_for('public.publications', domaine=d, type=active_type, q=search_query) }}"
+                 class="filter-btn {{ 'active' if active_domain == d else '' }}">
+                {{ d }}
+              </a>
+            {% endfor %}
+            {% if not domains %}
+              {% for d in ['Énergie solaire','Éolien','Biomasse','Environnement','Eau','IA & Énergie'] %}
+                <a href="{{ url_for('public.publications', domaine=d) }}"
+                   class="filter-btn {{ 'active' if active_domain == d else '' }}">
+                  {{ d }}
+                </a>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Filtre Événement -->
+        {% if events %}
+          <div>
+            <div style="font-size:var(--text-xs);font-weight:700;
+                        text-transform:uppercase;letter-spacing:0.08em;
+                        color:var(--neutral-500);margin-bottom:0.5rem;">
+              Actes de conférence
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              {% for evt in events %}
+                <a href="{{ url_for('public.publications', event=evt.id, type=active_type) }}"
+                   class="filter-btn {{ 'active' if active_event == evt.id else '' }}">
+                  {{ evt.title[:30] }}{% if evt.title|length > 30 %}…{% endif %}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+      </div>
+    </form>
+
+    <!-- Résultats info -->
+    {% if search_query %}
+      <p style="color:var(--neutral-500);margin-bottom:1.5rem;font-size:var(--text-sm);">
+        {{ pagination.total if pagination else 0 }} résultat(s) pour
+        <strong>« {{ search_query }} »</strong>
+      </p>
+    {% endif %}
+
+    <!-- Liste des publications -->
+    {% if publications %}
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        {% for pub in publications %}
+          <article style="background:white;border:1px solid var(--neutral-100);
+                          border-radius:var(--radius-lg);padding:1.5rem 2rem;
+                          transition:all var(--transition);display:flex;
+                          gap:1.5rem;align-items:flex-start;"
+                   class="pub-item"
+                   data-aos="fade-up"
+                   data-aos-delay="{{ loop.index0 % 5 * 60 }}">
+
+            <!-- Icône type -->
+            <div style="flex-shrink:0;width:56px;height:56px;
+                        background:var(--neutral-100);border-radius:var(--radius-md);
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:24px;">
+              {{ {'article':'📝','conference':'🎤','poster':'🖼','rapport':'📋','these':'🎓'}
+                 .get(pub.pub_type, '📄') }}
+            </div>
+
+            <!-- Contenu -->
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+                <span class="badge badge-{{ 'green' if pub.pub_type == 'article'
+                                            else 'blue' if pub.pub_type == 'conference'
+                                            else 'gold' }}">
+                  {{ pub.type_label }}
+                </span>
+                {% if pub.domain %}
+                  <span class="badge badge-gray">{{ pub.domain }}</span>
+                {% endif %}
+                {% if pub.doi %}
+                  <span class="badge badge-blue" style="font-family:monospace;font-size:9px;">
+                    {{ pub.doi }}
+                  </span>
+                {% endif %}
+              </div>
+
+              <h3 style="font-size:var(--text-lg);color:var(--blue-800);
+                          margin-bottom:0.4rem;line-height:1.35;">
+                <a href="{{ url_for('public.publication_detail', pub_id=pub.id) }}"
+                   style="color:inherit;transition:color var(--transition);"
+                   onmouseover="this.style.color='var(--green-600)'"
+                   onmouseout="this.style.color='var(--blue-800)'">
+                  {{ pub.title }}
+                </a>
+              </h3>
+
+              <div style="color:var(--neutral-500);font-size:var(--text-sm);
+                          margin-bottom:0.5rem;">
+                <strong style="color:var(--neutral-700);">{{ pub.authors }}</strong>
+                {% if pub.institution %} · {{ pub.institution }}{% endif %}
+                · <span>{{ pub.year }}</span>
+              </div>
+
+              {% if pub.abstract %}
+                <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                           line-height:1.7;margin-bottom:0.75rem;">
+                  {{ pub.abstract[:200] }}{% if pub.abstract|length > 200 %}…{% endif %}
+                </p>
+              {% endif %}
+
+              <!-- Mots-clés -->
+              {% if pub.keywords_list %}
+                <div style="margin-bottom:0.75rem;">
+                  {% for kw in pub.keywords_list[:5] %}
+                    <span style="display:inline-block;padding:0.15rem 0.5rem;
+                                 background:var(--green-100);color:var(--green-700);
+                                 border-radius:20px;font-size:11px;margin:2px;">
+                      {{ kw }}
+                    </span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              <!-- Stats + actions -->
+              <div style="display:flex;align-items:center;
+                          justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+
+                <div style="display:flex;gap:1rem;font-size:var(--text-xs);
+                             color:var(--neutral-400);">
+                  <span>👁 {{ pub.views or 0 }} vue(s)</span>
+                  <span>📥 {{ pub.downloads or 0 }} téléchargement(s)</span>
+                  {% if pub.event %}
+                    <span>🎪 {{ pub.event.title[:30] }}</span>
+                  {% endif %}
+                </div>
+
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                  <a href="{{ url_for('public.publication_detail', pub_id=pub.id) }}"
+                     class="btn btn-outline btn-sm">
+                    👁 Lire
+                  </a>
+                  {% if pub.pdf_file %}
+                    <a href="{{ url_for('public.download_pdf', pub_id=pub.id) }}"
+                       class="btn btn-primary btn-sm">
+                      📥 PDF{% if pub.pdf_size_readable %} ({{ pub.pdf_size_readable }}){% endif %}
+                    </a>
+                  {% endif %}
+                  <a href="{{ url_for('public.export_bibtex', pub_id=pub.id) }}"
+                     class="btn btn-sm"
+                     style="background:var(--neutral-100);color:var(--neutral-600);
+                            border:1px solid var(--neutral-200);">
+                    📋 BibTeX
+                  </a>
+                </div>
+
+              </div>
+            </div>
+
+          </article>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <!-- Données de démo -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        {% for demo in [
+          ('📝','Optimisation des systèmes PV hybrides en zones rurales camerounaises',
+           'Jean Mbarga, Paul Nkomo','École Polytechnique de Yaoundé','2025',
+           'article','Énergie solaire',
+           'Cette étude présente une méthodologie d\'optimisation des systèmes photovoltaïques hybrides pour les zones rurales non électrifiées au Cameroun, tenant compte des contraintes locales.'),
+          ('🎤','Modélisation du potentiel éolien par apprentissage automatique',
+           'Dr Astrid Fono, M. Claude Biya','ACRITEE','2024',
+           'conference','IA & Énergie',
+           'Communication présentée au Colloque International Énergie Renouvelable 2024. Utilisation de réseaux de neurones récurrents pour la prévision de la ressource éolienne en contexte tropical.'),
+          ('📋','Impact des centrales thermiques sur la qualité de l\'air à Douala',
+           'Équipe ACRITEE','ACRITEE','2024',
+           'rapport','Environnement',
+           'Rapport technique présentant les résultats d\'une campagne de mesures de la qualité de l\'air sur 18 mois dans les zones industrielles de Douala.'),
+        ] %}
+          <article style="background:white;border:1px solid var(--neutral-100);
+                          border-radius:var(--radius-lg);padding:1.5rem 2rem;
+                          display:flex;gap:1.5rem;align-items:flex-start;"
+                   data-aos="fade-up">
+            <div style="flex-shrink:0;width:56px;height:56px;
+                        background:var(--neutral-100);border-radius:var(--radius-md);
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:24px;">
+              {{ demo[0] }}
+            </div>
+            <div style="flex:1;">
+              <div style="display:flex;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap;">
+                <span class="badge badge-green">{{ {'article':'Article','conference':'Conférence','rapport':'Rapport'}.get(demo[5], demo[5]) }}</span>
+                <span class="badge badge-gray">{{ demo[6] }}</span>
+              </div>
+              <h3 style="font-size:var(--text-lg);color:var(--blue-800);margin-bottom:0.4rem;">
+                {{ demo[1] }}
+              </h3>
+              <div style="color:var(--neutral-500);font-size:var(--text-sm);margin-bottom:0.5rem;">
+                <strong style="color:var(--neutral-700);">{{ demo[2] }}</strong>
+                · {{ demo[3] }} · {{ demo[4] }}
+              </div>
+              <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                         line-height:1.7;margin-bottom:0.75rem;">
+                {{ demo[7] }}
+              </p>
+              <div style="display:flex;gap:0.5rem;">
+                <a href="{{ url_for('public.submit_paper') }}"
+                   class="btn btn-outline btn-sm">👁 Lire</a>
+                <a href="{{ url_for('public.submit_paper') }}"
+                   class="btn btn-primary btn-sm">📥 PDF</a>
+                <span class="btn btn-sm"
+                      style="background:var(--neutral-100);color:var(--neutral-600);
+                             border:1px solid var(--neutral-200);">
+                  📋 BibTeX
+                </span>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Pagination -->
+    {% if pagination and pagination.pages > 1 %}
+      <div class="pagination">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('public.publications', page=pagination.prev_num,
+                     domaine=active_domain, type=active_type, q=search_query) }}"
+             class="page-btn">‹</a>
+        {% endif %}
+        {% for p in pagination.iter_pages(left_edge=1,right_edge=1,
+                                           left_current=2,right_current=2) %}
+          {% if p %}
+            <a href="{{ url_for('public.publications', page=p,
+                       domaine=active_domain, type=active_type, q=search_query) }}"
+               class="page-btn {{ 'active' if p == pagination.page else '' }}">
+              {{ p }}
+            </a>
+          {% else %}
+            <span class="page-btn" style="pointer-events:none;opacity:0.4;">…</span>
+          {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+          <a href="{{ url_for('public.publications', page=pagination.next_num,
+                     domaine=active_domain, type=active_type, q=search_query) }}"
+             class="page-btn">›</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+
+<!-- ── CTA Soumission ───────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Vous avez un article scientifique ?</h2>
+    <p>Soumettez vos travaux pour évaluation et publication dans nos actes.</p>
+    <div class="cta-actions">
+      <a href="{{ url_for('public.submit_paper') }}" class="btn btn-primary btn-lg">
+        ✍ Soumettre un article
+      </a>
+      <a href="{{ url_for('public.events') }}" class="btn btn-secondary btn-lg">
+        📅 Voir les conférences
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Survol des items pour effet visuel */
+  document.querySelectorAll('.pub-item').forEach(item => {
+    item.addEventListener('mouseenter', () => {
+      item.style.borderColor   = 'var(--green-400)';
+      item.style.boxShadow     = 'var(--shadow-md)';
+      item.style.transform     = 'translateX(4px)';
+    });
+    item.addEventListener('mouseleave', () => {
+      item.style.borderColor   = 'var(--neutral-100)';
+      item.style.boxShadow     = 'none';
+      item.style.transform     = '';
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+<aside class="sidebar" id="sidebar">
+
+  <div class="sidebar-logo">
+    <a href="{{ url_for('public.index') }}" style="display:flex;align-items:center;gap:0.75rem;text-decoration:none;">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-name">ACRITEE</div>
+        <div class="logo-sub">Administration</div>
+      </div>
+    </a>
+  </div>
+
+  <nav class="sidebar-nav">
+
+    <div class="nav-section">Principal</div>
+    <a href="{{ url_for('admin.dashboard') }}"
+       class="nav-item {{ 'active' if request.endpoint == 'admin.dashboard' else '' }}">
+      <span>📊</span> Tableau de bord
+    </a>
+
+    <div class="nav-section">Contenus</div>
+
+    <a href="{{ url_for('admin.articles_list') }}"
+       class="nav-item {{ 'active' if 'article' in request.endpoint else '' }}">
+      <span>📰</span> Articles
+      {% if stats is defined and stats.get('articles_draft', 0) > 0 %}
+        <span class="nav-badge gold">{{ stats.get('articles_draft', 0) }}</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('admin.publications_list') }}"
+       class="nav-item {{ 'active' if 'publication' in request.endpoint else '' }}">
+      <span>📄</span> Publications
+      {% if stats is defined and stats.get('pubs_pending', 0) > 0 %}
+        <span class="nav-badge">{{ stats.get('pubs_pending', 0) }}</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('admin.projects_list') }}"
+       class="nav-item {{ 'active' if 'project' in request.endpoint else '' }}">
+      <span>🔬</span> Projets
+    </a>
+
+    <a href="{{ url_for('admin.events_list') }}"
+       class="nav-item {{ 'active' if 'event' in request.endpoint else '' }}">
+      <span>📅</span> Événements
+    </a>
+
+    <a href="{{ url_for('admin.trainings_list') }}"
+       class="nav-item {{ 'active' if 'training' in request.endpoint else '' }}">
+      <span>🎓</span> Formations
+    </a>
+
+    <a href="{{ url_for('admin.partners_list') }}"
+       class="nav-item {{ 'active' if 'partner' in request.endpoint else '' }}">
+      <span>🤝</span> Partenaires
+    </a>
+
+    <div class="nav-section">Communication</div>
+
+    <a href="{{ url_for('admin.messages_list') }}"
+       class="nav-item {{ 'active' if 'message' in request.endpoint else '' }}">
+      <span>✉️</span> Messages
+      {% if stats is defined and stats.get('messages_unread', 0) > 0 %}
+        <span class="nav-badge">{{ stats.get('messages_unread', 0) }}</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('admin.newsletter_list') }}"
+       class="nav-item {{ 'active' if 'newsletter' in request.endpoint else '' }}">
+      <span>📧</span> Newsletter
+    </a>
+
+    <div class="nav-section">Compte</div>
+
+    <a href="{{ url_for('auth.change_password') }}" class="nav-item">
+      <span>🔑</span> Changer MDP
+    </a>
+
+    <a href="{{ url_for('public.index') }}" class="nav-item" target="_blank">
+      <span>🌐</span> Voir le site
+    </a>
+
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="user-avatar">
+        {{ current_user.name[0].upper() if current_user.is_authenticated else 'A' }}
+      </div>
+      <div>
+        <div class="user-name">
+          {{ current_user.name if current_user.is_authenticated else 'Admin' }}
+        </div>
+        <div class="user-role">
+          {{ current_user.role|capitalize if current_user.is_authenticated else 'Admin' }}
+        </div>
+      </div>
+    </div>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout">
+      🚪 Déconnexion
+    </a>
+  </div>
+
+</aside>

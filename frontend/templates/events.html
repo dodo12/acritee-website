@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}Événements — ACRITEE{% endblock %}
+{% block meta_desc %}Séminaires, colloques, ateliers et conférences organisés par ACRITEE sur l'énergie renouvelable et l'environnement au Cameroun.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>Événements</span>
+    </div>
+    <h1>Événements & Agenda</h1>
+    <p>Colloques, séminaires, ateliers et webinaires organisés par ACRITEE.</p>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container">
+
+    <!-- ── Onglets À venir / Passés ──────────────────────── -->
+    <div style="display:flex;gap:0;margin-bottom:2rem;
+                border-bottom:2px solid var(--neutral-200);">
+      <a href="{{ url_for('public.events', tab='upcoming', type=active_type) }}"
+         style="padding:0.75rem 1.75rem;font-weight:600;font-size:var(--text-sm);
+                border-bottom:3px solid {{ 'var(--green-500)' if active_tab == 'upcoming' else 'transparent' }};
+                margin-bottom:-2px;color:{{ 'var(--green-600)' if active_tab == 'upcoming' else 'var(--neutral-500)' }};
+                transition:all var(--transition);">
+        📅 À venir
+      </a>
+      <a href="{{ url_for('public.events', tab='past', type=active_type) }}"
+         style="padding:0.75rem 1.75rem;font-weight:600;font-size:var(--text-sm);
+                border-bottom:3px solid {{ 'var(--green-500)' if active_tab == 'past' else 'transparent' }};
+                margin-bottom:-2px;color:{{ 'var(--green-600)' if active_tab == 'past' else 'var(--neutral-500)' }};
+                transition:all var(--transition);">
+        🗓 Événements passés
+      </a>
+    </div>
+
+    <!-- ── Filtres par type ──────────────────────────────── -->
+    <div class="filter-bar" style="margin-bottom:2rem;">
+      <a href="{{ url_for('public.events', tab=active_tab) }}"
+         class="filter-btn {{ 'active' if active_type == 'all' else '' }}">
+        Tous
+      </a>
+      {% for val, label in [('colloque','🏛 Colloque'),('seminaire','📢 Séminaire'),
+                             ('atelier','🔧 Atelier'),('conference','🎤 Conférence'),
+                             ('webinaire','💻 Webinaire')] %}
+        <a href="{{ url_for('public.events', tab=active_tab, type=val) }}"
+           class="filter-btn {{ 'active' if active_type == val else '' }}">
+          {{ label }}
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- ── Liste des événements ──────────────────────────── -->
+    {% if events %}
+      <div class="events-list">
+        {% for evt in events %}
+          <article class="event-item"
+                   data-aos="fade-up"
+                   data-aos-delay="{{ loop.index0 % 4 * 80 }}"
+                   style="{{ 'opacity:0.7;' if evt.is_past else '' }}">
+
+            <!-- Date -->
+            <div class="event-date"
+                 style="{{ 'background:var(--neutral-400);' if evt.is_past else '' }}">
+              <span class="day">{{ evt.date.strftime('%d') }}</span>
+              <span class="month">{{ evt.date.strftime('%b') }}</span>
+              <span style="font-size:9px;opacity:0.8;">
+                {{ evt.date.strftime('%Y') }}
+              </span>
+            </div>
+
+            <!-- Infos -->
+            <div class="event-info" style="flex:1;">
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+                <span class="badge badge-{{ 'blue' if evt.event_type == 'colloque'
+                                            else 'green' if evt.event_type == 'atelier'
+                                            else 'gold' if evt.event_type == 'webinaire'
+                                            else 'green' }}">
+                  {{ evt.type_label }}
+                </span>
+                {% if evt.is_past %}
+                  <span class="badge badge-gray">Terminé</span>
+                {% elif evt.is_full %}
+                  <span class="badge badge-red" style="background:#fde8e8;color:#c53030;">
+                    Complet
+                  </span>
+                {% else %}
+                  <span class="badge badge-green">Ouvert</span>
+                {% endif %}
+                {% if evt.is_free %}
+                  <span class="badge" style="background:#d4f5e5;color:#155c38;">
+                    🆓 Gratuit
+                  </span>
+                {% endif %}
+              </div>
+
+              <h3 style="font-size:var(--text-xl);color:var(--blue-800);
+                          margin-bottom:0.5rem;line-height:1.3;">
+                {{ evt.title }}
+              </h3>
+
+              <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                         line-height:1.7;margin-bottom:0.75rem;">
+                {{ evt.excerpt or evt.description[:130] ~ '…' }}
+              </p>
+
+              <div class="event-meta">
+                <span>📍 {{ evt.location_display or 'Lieu à confirmer' }}</span>
+                <span>🕐 {{ evt.time or '09h00' }}
+                  {% if evt.end_time %} – {{ evt.end_time }}{% endif %}
+                </span>
+                {% if evt.domain %}
+                  <span>🔬 {{ evt.domain }}</span>
+                {% endif %}
+                {% if evt.max_participants and not evt.is_past %}
+                  <span>👥 {{ evt.spots_left }} place(s) restante(s)</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div style="flex-shrink:0;display:flex;flex-direction:column;
+                        gap:0.5rem;align-self:center;">
+              <a href="{{ url_for('public.event_detail', event_id=evt.id) }}"
+                 class="btn btn-blue btn-sm">
+                Détails
+              </a>
+              {% if not evt.is_past and evt.registration_open and not evt.is_full %}
+                {% if evt.registration_url %}
+                  <a href="{{ evt.registration_url }}" target="_blank" rel="noopener"
+                     class="btn btn-primary btn-sm">
+                    S'inscrire
+                  </a>
+                {% else %}
+                  <a href="{{ url_for('public.contact') }}?sujet=inscription-{{ evt.slug }}"
+                     class="btn btn-primary btn-sm">
+                    S'inscrire
+                  </a>
+                {% endif %}
+              {% endif %}
+            </div>
+
+          </article>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <!-- Données de démo -->
+      <div class="events-list">
+        {% for demo in [
+          ('15','Juin','2025','Colloque International Énergie Renouvelable — CIER 2025',
+           'Yaoundé, Palais des Congrès','09h00','colloque','Énergie & Environnement',
+           'Rassemblement annuel des chercheurs et praticiens de l\'énergie durable en Afrique centrale. Présentations, ateliers et networking.'),
+          ('22','Juin','2025','Atelier : Dimensionnement de systèmes solaires autonomes',
+           'Douala, École Polytechnique','08h30','atelier','Énergie solaire',
+           'Formation pratique de 2 jours sur le dimensionnement et l\'installation de systèmes PV autonomes pour techniciens et ingénieurs.'),
+          ('10','Juil','2025','Webinaire : IA et optimisation des réseaux électriques',
+           'En ligne (Zoom)','15h00','webinaire','IA & Énergie',
+           'Présentation des dernières avancées en intelligence artificielle appliquée à la gestion et l\'optimisation des réseaux électriques africains.'),
+          ('18','Juil','2025','Séminaire : Financement des projets d\'énergie verte',
+           'Yaoundé, ACRITEE','09h00','seminaire','Finance verte',
+           'Mécanismes de financement climatique, fonds verts et mobilisation de capitaux pour les projets d\'énergie renouvelable.'),
+        ] %}
+          <article class="event-item" data-aos="fade-up"
+                   data-aos-delay="{{ loop.index0 * 80 }}">
+            <div class="event-date">
+              <span class="day">{{ demo[0] }}</span>
+              <span class="month">{{ demo[1] }}</span>
+              <span style="font-size:9px;opacity:0.8;">{{ demo[2] }}</span>
+            </div>
+            <div class="event-info" style="flex:1;">
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+                <span class="badge badge-{{ 'blue' if demo[6]=='colloque'
+                                            else 'gold' if demo[6]=='webinaire'
+                                            else 'green' }}">
+                  {{ demo[6]|capitalize }}
+                </span>
+                <span class="badge badge-green">Ouvert</span>
+              </div>
+              <h3 style="font-size:var(--text-xl);color:var(--blue-800);
+                          margin-bottom:0.5rem;line-height:1.3;">
+                {{ demo[3] }}
+              </h3>
+              <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                         line-height:1.7;margin-bottom:0.75rem;">
+                {{ demo[8] }}
+              </p>
+              <div class="event-meta">
+                <span>📍 {{ demo[4] }}</span>
+                <span>🕐 {{ demo[5] }}</span>
+                <span>🔬 {{ demo[7] }}</span>
+              </div>
+            </div>
+            <div style="flex-shrink:0;display:flex;flex-direction:column;
+                        gap:0.5rem;align-self:center;">
+              <a href="{{ url_for('public.contact') }}" class="btn btn-blue btn-sm">
+                Détails
+              </a>
+              <a href="{{ url_for('public.contact') }}?sujet=inscription"
+                 class="btn btn-primary btn-sm">
+                S'inscrire
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Pagination -->
+    {% if pagination and pagination.pages > 1 %}
+      <div class="pagination">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('public.events', page=pagination.prev_num,
+                     tab=active_tab, type=active_type) }}"
+             class="page-btn">‹</a>
+        {% endif %}
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                           left_current=2, right_current=2) %}
+          {% if p %}
+            <a href="{{ url_for('public.events', page=p,
+                       tab=active_tab, type=active_type) }}"
+               class="page-btn {{ 'active' if p == pagination.page else '' }}">
+              {{ p }}
+            </a>
+          {% else %}
+            <span class="page-btn" style="pointer-events:none;opacity:0.4;">…</span>
+          {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+          <a href="{{ url_for('public.events', page=pagination.next_num,
+                     tab=active_tab, type=active_type) }}"
+             class="page-btn">›</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+
+<!-- ── Organiser avec ACRITEE ───────────────────────────────── -->
+<section class="section section--gray">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;">
+      <div data-aos="fade-right">
+        <span class="badge badge-green" style="margin-bottom:1rem;">Partenariat</span>
+        <h2 style="font-size:var(--text-3xl);color:var(--blue-800);margin-bottom:1rem;">
+          Organisez votre événement avec ACRITEE
+        </h2>
+        <p style="color:var(--neutral-500);line-height:1.8;margin-bottom:1rem;">
+          Vous planifiez une conférence, un séminaire ou un atelier sur l'énergie
+          ou l'environnement ? ACRITEE vous accompagne dans l'organisation,
+          la communication et la validation scientifique.
+        </p>
+        <ul style="color:var(--neutral-500);font-size:var(--text-sm);
+                   line-height:2;list-style:none;">
+          {% for item in ['Comité scientifique disponible','Salle et équipements',
+                          'Diffusion auprès de notre réseau','Publication des actes'] %}
+            <li>✅ {{ item }}</li>
+          {% endfor %}
+        </ul>
+        <a href="{{ url_for('public.contact') }}?sujet=organiser-evenement"
+           class="btn btn-primary" style="margin-top:1.5rem;">
+          📩 Nous contacter
+        </a>
+      </div>
+      <div data-aos="fade-left"
+           style="background:linear-gradient(135deg,var(--green-800),var(--blue-800));
+                  border-radius:var(--radius-xl);padding:2.5rem;color:white;
+                  text-align:center;">
+        <div style="font-size:64px;margin-bottom:1rem;">🎪</div>
+        <h3 style="font-size:var(--text-2xl);margin-bottom:0.5rem;">+20</h3>
+        <p style="color:rgba(255,255,255,0.7);">Événements organisés depuis 2018</p>
+        <div style="width:60px;height:2px;background:var(--green-400);
+                    margin:1.25rem auto;border-radius:2px;"></div>
+        <h3 style="font-size:var(--text-2xl);margin-bottom:0.5rem;">+800</h3>
+        <p style="color:rgba(255,255,255,0.7);">Participants cumulés</p>
+        <div style="width:60px;height:2px;background:var(--green-400);
+                    margin:1.25rem auto;border-radius:2px;"></div>
+        <h3 style="font-size:var(--text-2xl);margin-bottom:0.5rem;">10+</h3>
+        <p style="color:rgba(255,255,255,0.7);">Pays représentés</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── CTA ─────────────────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Ne manquez aucun événement</h2>
+    <p>Inscrivez-vous à notre newsletter pour recevoir les annonces en avant-première.</p>
+    <div class="cta-actions">
+      <form action="{{ url_for('public.newsletter_subscribe') }}" method="POST"
+            style="display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="email" name="email" placeholder="Votre adresse email"
+               class="form-input" required
+               style="max-width:300px;background:rgba(255,255,255,0.1);
+                      border-color:rgba(255,255,255,0.3);color:white;" />
+        <button type="submit" class="btn btn-primary btn-lg">
+          📧 S'abonner
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

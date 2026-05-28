@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}Formations — ACRITEE{% endblock %}
+{% block meta_desc %}Découvrez les formations certifiantes et professionnelles d'ACRITEE en énergie renouvelable, environnement et technologies durables au Cameroun.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>Formations</span>
+    </div>
+    <h1>Nos formations</h1>
+    <p>Des programmes conçus par des experts pour renforcer vos compétences en énergie et environnement.</p>
+  </div>
+</section>
+
+
+<!-- ── CONTENU PRINCIPAL ────────────────────────────────────── -->
+<section class="section">
+  <div class="container">
+
+    <!-- Barre recherche + filtres -->
+    <div style="background:var(--neutral-100);border-radius:var(--radius-lg);
+                padding:1.5rem;margin-bottom:2rem;">
+
+      <!-- Recherche -->
+      <form method="GET" action="{{ url_for('public.trainings') }}" id="filter-form">
+        <div style="display:flex;gap:0.75rem;margin-bottom:1.25rem;flex-wrap:wrap;">
+          <div style="flex:1;min-width:220px;">
+            <input type="text" name="q"
+                   value="{{ search_query }}"
+                   placeholder="🔍 Rechercher une formation…"
+                   class="form-input" />
+          </div>
+          <button type="submit" class="btn btn-primary">Rechercher</button>
+          {% if search_query %}
+            <a href="{{ url_for('public.trainings') }}" class="btn btn-outline">
+              ✕ Effacer
+            </a>
+          {% endif %}
+        </div>
+
+        <!-- Ligne de filtres -->
+        <div style="display:flex;gap:2rem;flex-wrap:wrap;">
+
+          <!-- Catégorie -->
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;
+                        letter-spacing:0.08em;color:var(--neutral-500);margin-bottom:0.5rem;">
+              Catégorie
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              <a href="{{ url_for('public.trainings', niveau=active_level,
+                         format=active_format, q=search_query) }}"
+                 class="filter-btn {{ 'active' if active_category == 'all' else '' }}">
+                Toutes
+              </a>
+              {% for val, label in [('technique','Technique'),('management','Management'),
+                                    ('recherche','Recherche'),('entrepreneuriat','Entrepreneuriat')] %}
+                <a href="{{ url_for('public.trainings', categorie=val,
+                           niveau=active_level, format=active_format, q=search_query) }}"
+                   class="filter-btn {{ 'active' if active_category == val else '' }}">
+                  {{ label }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Niveau -->
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;
+                        letter-spacing:0.08em;color:var(--neutral-500);margin-bottom:0.5rem;">
+              Niveau
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              <a href="{{ url_for('public.trainings', categorie=active_category,
+                         format=active_format, q=search_query) }}"
+                 class="filter-btn {{ 'active' if active_level == 'all' else '' }}">
+                Tous
+              </a>
+              {% for val, label in [('debutant','🟢 Débutant'),('intermediaire','🟡 Intermédiaire'),
+                                    ('avance','🟠 Avancé'),('expert','🔴 Expert')] %}
+                <a href="{{ url_for('public.trainings', niveau=val,
+                           categorie=active_category, format=active_format, q=search_query) }}"
+                   class="filter-btn {{ 'active' if active_level == val else '' }}">
+                  {{ label }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Format -->
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;
+                        letter-spacing:0.08em;color:var(--neutral-500);margin-bottom:0.5rem;">
+              Format
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              <a href="{{ url_for('public.trainings', categorie=active_category,
+                         niveau=active_level, q=search_query) }}"
+                 class="filter-btn {{ 'active' if active_format == 'all' else '' }}">
+                Tous
+              </a>
+              {% for val, label in [('presentiel','🏫 Présentiel'),
+                                    ('enligne','💻 En ligne'),
+                                    ('hybride','🔀 Hybride')] %}
+                <a href="{{ url_for('public.trainings', format=val,
+                           categorie=active_category, niveau=active_level, q=search_query) }}"
+                   class="filter-btn {{ 'active' if active_format == val else '' }}">
+                  {{ label }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+
+        </div>
+      </form>
+    </div>
+
+    <!-- Résultat recherche -->
+    {% if search_query %}
+      <p style="color:var(--neutral-500);margin-bottom:1.5rem;font-size:var(--text-sm);">
+        {{ pagination.total if pagination else 0 }} formation(s) pour
+        <strong>« {{ search_query }} »</strong>
+      </p>
+    {% endif %}
+
+    <!-- Grille formations -->
+    {% if trainings %}
+      <div class="grid-3">
+        {% for t in trainings %}
+          <article class="card"
+                   data-aos="fade-up"
+                   data-aos-delay="{{ loop.index0 % 3 * 100 }}">
+
+            <!-- Image -->
+            <div style="position:relative;height:180px;overflow:hidden;
+                        background:linear-gradient(135deg,var(--blue-800),var(--green-800));">
+              {% if t.image %}
+                <img src="{{ url_for('static', filename='images/uploads/' ~ t.image) }}"
+                     alt="{{ t.title }}" loading="lazy"
+                     style="width:100%;height:100%;object-fit:cover;opacity:0.8;" />
+              {% else %}
+                <div style="height:100%;display:flex;align-items:center;
+                            justify-content:center;font-size:52px;">
+                  🎓
+                </div>
+              {% endif %}
+
+              <!-- Badges -->
+              <div style="position:absolute;top:0.75rem;left:0.75rem;
+                          display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span class="badge badge-{{ 'green' if t.is_certified else 'gray' }}">
+                  {{ '🏆 Certifiant' if t.is_certified else 'Sans certificat' }}
+                </span>
+              </div>
+              <div style="position:absolute;top:0.75rem;right:0.75rem;">
+                <span class="badge badge-{{ 'green' if t.is_free else 'gold' }}">
+                  {{ '🆓 Gratuit' if t.is_free else t.price or 'Payant' }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Corps -->
+            <div class="card-body">
+              <!-- Niveau + format -->
+              <div style="display:flex;gap:0.4rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+                <span style="font-size:11px;font-weight:600;
+                             color:var(--neutral-500);">
+                  {{ t.level_label }}
+                </span>
+                <span style="color:var(--neutral-300);">·</span>
+                <span style="font-size:11px;font-weight:600;
+                             color:var(--neutral-500);">
+                  {{ t.format_label }}
+                </span>
+                {% if t.duration %}
+                  <span style="color:var(--neutral-300);">·</span>
+                  <span style="font-size:11px;color:var(--neutral-500);">
+                    ⏱ {{ t.duration }}
+                  </span>
+                {% endif %}
+              </div>
+
+              <h3>{{ t.title }}</h3>
+              <p>{{ t.excerpt or t.description[:110] ~ '…' }}</p>
+
+              {% if t.trainer_name %}
+                <div style="display:flex;align-items:center;gap:0.5rem;
+                            margin-top:0.75rem;font-size:var(--text-xs);
+                            color:var(--neutral-500);">
+                  <span>👨‍🏫</span>
+                  <span>{{ t.trainer_name }}</span>
+                </div>
+              {% endif %}
+
+              {% if t.next_session %}
+                <div style="margin-top:0.5rem;font-size:var(--text-xs);
+                            color:var(--green-600);font-weight:600;">
+                  📅 Prochaine session : {{ t.next_session_display }}
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Pied de carte -->
+            <div class="card-footer">
+              <a href="{{ url_for('public.training_detail', slug=t.slug) }}"
+                 class="btn btn-outline btn-sm">
+                En savoir plus
+              </a>
+              <a href="{{ url_for('public.training_detail', slug=t.slug) }}#inscription"
+                 class="btn btn-primary btn-sm">
+                S'inscrire →
+              </a>
+            </div>
+
+          </article>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <!-- Données de démo -->
+      <div class="grid-3">
+        {% for demo in [
+          ('☀️','Installation et dimensionnement de systèmes solaires PV',
+           'Formation pratique pour concevoir, dimensionner et installer des systèmes photovoltaïques autonomes et connectés au réseau.',
+           'Technique','🟡 Intermédiaire','🏫 Présentiel','3 jours','Dr. Jean Mbarga','50 000 FCFA', True),
+          ('🌿','Évaluation de l\'impact environnemental (EIE)',
+           'Maîtrisez les méthodologies d\'évaluation d\'impact environnemental conformes aux normes camerounaises et internationales.',
+           'Technique','🟠 Avancé','🔀 Hybride','5 jours','Pr. Astrid Fono','75 000 FCFA', True),
+          ('💡','Efficacité énergétique dans le bâtiment',
+           'Audit énergétique, isolation, climatisation passive et systèmes intelligents pour réduire la consommation.',
+           'Technique','🟢 Débutant','💻 En ligne','2 jours','M. Paul Biya', 'Gratuit', False),
+          ('🤖','Intelligence artificielle pour l\'énergie',
+           'Apprentissage automatique appliqué à la prévision solaire, éolienne et à la gestion des réseaux électriques.',
+           'Recherche','🔴 Expert','💻 En ligne','4 jours','Dr. Clara Nguema','60 000 FCFA', True),
+          ('📊','Montage et financement de projets énergétiques',
+           'Élaborez des business plans, mobilisez des financements et gérez des projets d\'énergie renouvelable.',
+           'Management','🟡 Intermédiaire','🏫 Présentiel','2 jours','M. Eric Fouda','40 000 FCFA', True),
+          ('🔋','Stockage de l\'énergie : batteries et au-delà',
+           'Technologies de stockage, dimensionnement de batteries, hydrogène vert et systèmes hybrides.',
+           'Technique','🟠 Avancé','🔀 Hybride','3 jours','Dr. Marie Owona','55 000 FCFA', False),
+        ] %}
+          <article class="card" data-aos="fade-up"
+                   data-aos-delay="{{ loop.index0 % 3 * 100 }}">
+            <div style="height:180px;background:linear-gradient(135deg,var(--blue-800),var(--green-800));
+                        display:flex;align-items:center;justify-content:center;
+                        font-size:52px;position:relative;">
+              {{ demo[0] }}
+              <div style="position:absolute;top:0.75rem;left:0.75rem;">
+                <span class="badge badge-{{ 'green' if demo[8] != 'Gratuit' else 'gray' }}">
+                  {{ '🏆 Certifiant' if demo[9] else 'Sans certificat' }}
+                </span>
+              </div>
+              <div style="position:absolute;top:0.75rem;right:0.75rem;">
+                <span class="badge badge-{{ 'green' if demo[8] == 'Gratuit' else 'gold' }}">
+                  {{ demo[8] }}
+                </span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div style="display:flex;gap:0.4rem;margin-bottom:0.75rem;flex-wrap:wrap;">
+                <span style="font-size:11px;font-weight:600;color:var(--neutral-500);">
+                  {{ demo[4] }}
+                </span>
+                <span style="color:var(--neutral-300);">·</span>
+                <span style="font-size:11px;font-weight:600;color:var(--neutral-500);">
+                  {{ demo[5] }}
+                </span>
+                <span style="color:var(--neutral-300);">·</span>
+                <span style="font-size:11px;color:var(--neutral-500);">⏱ {{ demo[6] }}</span>
+              </div>
+              <h3>{{ demo[1] }}</h3>
+              <p>{{ demo[2][:110] }}…</p>
+              <div style="margin-top:0.75rem;font-size:var(--text-xs);color:var(--neutral-500);">
+                👨‍🏫 {{ demo[7] }}
+              </div>
+            </div>
+            <div class="card-footer">
+              <a href="{{ url_for('public.trainings') }}" class="btn btn-outline btn-sm">
+                En savoir plus
+              </a>
+              <a href="{{ url_for('public.contact') }}?sujet=formation"
+                 class="btn btn-primary btn-sm">
+                S'inscrire →
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Pagination -->
+    {% if pagination and pagination.pages > 1 %}
+      <div class="pagination">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('public.trainings', page=pagination.prev_num,
+                     categorie=active_category, niveau=active_level,
+                     format=active_format, q=search_query) }}"
+             class="page-btn">‹</a>
+        {% endif %}
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                           left_current=2, right_current=2) %}
+          {% if p %}
+            <a href="{{ url_for('public.trainings', page=p,
+                       categorie=active_category, niveau=active_level,
+                       format=active_format, q=search_query) }}"
+               class="page-btn {{ 'active' if p == pagination.page else '' }}">
+              {{ p }}
+            </a>
+          {% else %}
+            <span class="page-btn" style="pointer-events:none;opacity:0.4;">…</span>
+          {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+          <a href="{{ url_for('public.trainings', page=pagination.next_num,
+                     categorie=active_category, niveau=active_level,
+                     format=active_format, q=search_query) }}"
+             class="page-btn">›</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+
+<!-- ── Pourquoi se former avec ACRITEE ─────────────────────── -->
+<section class="section section--gray">
+  <div class="container">
+    <div class="section-header">
+      <h2>Pourquoi se former avec ACRITEE ?</h2>
+    </div>
+    <div class="grid-4">
+      {% for item in [
+        ('🧑‍🔬','Formateurs experts','Tous nos formateurs sont des chercheurs et praticiens actifs dans leur domaine.'),
+        ('🏆','Certificats reconnus','Nos attestations sont reconnues par les institutions partenaires et employeurs.'),
+        ('🔧','Pratique avant tout','70% des formations sont axées sur des cas concrets et exercices pratiques.'),
+        ('🌍','Réseau international','Rejoignez une communauté de +500 alumni à travers l\'Afrique centrale.'),
+      ] %}
+        <div style="text-align:center;padding:1.5rem;" data-aos="fade-up"
+             data-aos-delay="{{ loop.index0 * 100 }}">
+          <div style="font-size:44px;margin-bottom:1rem;">{{ item[0] }}</div>
+          <h3 style="font-size:var(--text-lg);color:var(--blue-800);margin-bottom:0.5rem;">
+            {{ item[1] }}
+          </h3>
+          <p style="color:var(--neutral-500);font-size:var(--text-sm);line-height:1.7;">
+            {{ item[2] }}
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+<!-- ── CTA ─────────────────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Vous souhaitez une formation sur mesure ?</h2>
+    <p>Nous concevons des programmes adaptés aux besoins spécifiques de votre organisation.</p>
+    <div class="cta-actions">
+      <a href="{{ url_for('public.contact') }}?sujet=formation-sur-mesure"
+         class="btn btn-primary btn-lg">
+        📩 Demander un devis
+      </a>
+      <a href="{{ url_for('public.contact') }}" class="btn btn-secondary btn-lg">
+        ✉️ Nous contacter
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

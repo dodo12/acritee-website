@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projets — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">🔬 Projets de recherche</h1>
+        <p class="page-subtitle">Gérez les projets de recherche et d'innovation</p>
+      </div>
+      <a href="{{ url_for('admin.project_create') }}" class="btn btn-primary">
+        + Nouveau projet
+      </a>
+    </div>
+
+    <!-- Mini stats -->
+    <div class="mini-stats" style="grid-template-columns:repeat(4,1fr);">
+      {% set all_projects = projects if projects else [] %}
+      {% for label, status, color in [
+        ('Total',     'all',       'blue'),
+        ('En cours',  'active',    'green'),
+        ('Terminés',  'completed', 'gray'),
+        ('Brouillons','draft',     'gold'),
+      ] %}
+        <div class="mini-stat {{ color }}">
+          <div class="mini-stat-val">
+            {% if status == 'all' %}
+              {{ all_projects|length }}
+            {% else %}
+              {{ all_projects|selectattr('status','eq',status)|list|length }}
+            {% endif %}
+          </div>
+          <div class="mini-stat-label">{{ label }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:35%;">Titre</th>
+            <th>Domaine</th>
+            <th>Statut</th>
+            <th>Équipe</th>
+            <th>Publié</th>
+            <th>Mis en avant</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if projects %}
+            {% for proj in projects %}
+              <tr>
+                <!-- Titre -->
+                <td>
+                  <div class="cell-title">
+                    <span style="font-size:18px;margin-right:4px;">
+                      {{ proj.icon or '🔬' }}
+                    </span>
+                    <a href="{{ url_for('admin.project_edit', proj_id=proj.id) }}"
+                       class="cell-link">
+                      {{ proj.title[:55] }}{% if proj.title|length > 55 %}…{% endif %}
+                    </a>
+                  </div>
+                  {% if proj.excerpt %}
+                    <div class="cell-sub">
+                      {{ proj.excerpt[:70] }}{% if proj.excerpt|length > 70 %}…{% endif %}
+                    </div>
+                  {% endif %}
+                </td>
+
+                <!-- Domaine -->
+                <td>
+                  {% if proj.domain %}
+                    <span class="badge badge-blue">{{ proj.domain }}</span>
+                  {% else %}
+                    <span class="cell-muted">—</span>
+                  {% endif %}
+                </td>
+
+                <!-- Statut -->
+                <td>
+                  <span class="badge badge-{{
+                    'green' if proj.status == 'active'
+                    else 'gray'  if proj.status == 'completed'
+                    else 'gold'  if proj.status == 'draft'
+                    else 'blue' }}">
+                    {{ proj.status_label }}
+                  </span>
+                </td>
+
+                <!-- Équipe -->
+                <td class="cell-muted" style="font-size:0.78rem;">
+                  {% if proj.team_members %}
+                    {{ proj.team_members[:40] }}{% if proj.team_members|length > 40 %}…{% endif %}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <!-- Publié -->
+                <td>
+                  <span style="font-size:18px;">
+                    {{ '✅' if proj.is_published else '⬜' }}
+                  </span>
+                </td>
+
+                <!-- Mis en avant -->
+                <td>
+                  <button onclick="toggleFeatured('project', {{ proj.id }}, this)"
+                          class="btn-icon"
+                          title="{{ 'Retirer de la une' if proj.is_featured else 'Mettre en avant' }}"
+                          style="font-size:18px;background:none;border:none;">
+                    {{ '⭐' if proj.is_featured else '☆' }}
+                  </button>
+                </td>
+
+                <!-- Actions -->
+                <td>
+                  <div class="action-btns">
+                    <a href="{{ url_for('public.project_detail', slug=proj.slug) }}"
+                       target="_blank" class="btn-icon" title="Voir">👁</a>
+                    <a href="{{ url_for('admin.project_edit', proj_id=proj.id) }}"
+                       class="btn-icon" title="Modifier">✏️</a>
+                    <form method="POST"
+                          action="{{ url_for('admin.project_delete', proj_id=proj.id) }}"
+                          onsubmit="return confirm('Supprimer ce projet ?');"
+                          style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn-icon btn-danger" title="Supprimer">🗑</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="empty-row">
+                <div class="empty-state">
+                  <span>🔬</span>
+                  <p>Aucun projet trouvé.</p>
+                  <a href="{{ url_for('admin.project_create') }}"
+                     class="btn btn-primary btn-sm">
+                    Créer le premier projet
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      {% if pagination and pagination.pages > 1 %}
+        <div class="table-pagination">
+          {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.projects_list', page=pagination.prev_num) }}"
+               class="page-btn">‹</a>
+          {% endif %}
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1,
+                                             left_current=2, right_current=2) %}
+            {% if p %}
+              <a href="{{ url_for('admin.projects_list', page=p) }}"
+                 class="page-btn {{ 'active' if p == pagination.page else '' }}">{{ p }}</a>
+            {% else %}
+              <span class="page-btn disabled">…</span>
+            {% endif %}
+          {% endfor %}
+          {% if pagination.has_next %}
+            <a href="{{ url_for('admin.projects_list', page=pagination.next_num) }}"
+               class="page-btn">›</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* Toggle featured via API */
+async function toggleFeatured(model, id, btn) {
+  try {
+    const resp = await fetch(
+      `{{ url_for('admin.toggle_featured', model='MODEL', item_id=0) }}`
+        .replace('MODEL', model).replace('/0', '/' + id),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        }
+      }
+    );
+    const data = await resp.json();
+    if (data.is_featured !== undefined) {
+      btn.textContent  = data.is_featured ? '⭐' : '☆';
+      btn.title        = data.is_featured ? 'Retirer de la une' : 'Mettre en avant';
+    }
+  } catch(e) {
+    alert('Erreur lors de la mise à jour.');
+  }
+}
+</script>
+
+</body>
+</html>

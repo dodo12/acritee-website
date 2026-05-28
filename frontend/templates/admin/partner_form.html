@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title }} — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">
+          {{ '✏️ Modifier' if partner else '🤝 Nouveau' }} partenaire
+        </h1>
+        <p class="page-subtitle">
+          {{ partner.name if partner else 'Ajouter un nouveau partenaire' }}
+        </p>
+      </div>
+      <a href="{{ url_for('admin.partners_list') }}" class="btn btn-outline">
+        ← Retour à la liste
+      </a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem;align-items:start;">
+
+      <form method="POST"
+            action="{{ url_for('admin.partner_edit', pid=partner.id) if partner
+                     else url_for('admin.partner_create') }}"
+            enctype="multipart/form-data"
+            id="partner-form">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-card">
+          <h3>📋 Informations générales</h3>
+
+          <div class="form-group">
+            <label class="form-label">Nom <span class="required">*</span></label>
+            <input type="text" name="name" class="form-input"
+                   placeholder="Ex: Université de Yaoundé I, GIZ Cameroun…"
+                   value="{{ partner.name if partner else '' }}"
+                   required maxlength="200"
+                   oninput="document.getElementById('preview-name').textContent=this.value||'Nom du partenaire'" />
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Catégorie</label>
+              <select name="category" class="form-select">
+                {% for val, label in [
+                  ('académique',     '🎓 Académique'),
+                  ('institutionnel', '🏛 Institutionnel'),
+                  ('entreprise',     '🏭 Entreprise'),
+                  ('ong',            '🌱 ONG / Société civile'),
+                  ('international',  '🌍 Organisation internationale'),
+                ] %}
+                  <option value="{{ val }}"
+                    {{ 'selected' if partner and partner.category == val else '' }}>
+                    {{ label }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Pays</label>
+              <input type="text" name="country" class="form-input"
+                     placeholder="Cameroun"
+                     value="{{ partner.country or 'Cameroun' if partner else 'Cameroun' }}"
+                     oninput="document.getElementById('preview-country').textContent='🌍 '+this.value" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Site web</label>
+            <input type="url" name="website" class="form-input"
+                   placeholder="https://www.exemple.org"
+                   value="{{ partner.website or '' if partner else '' }}" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description du partenariat</label>
+            <textarea name="description" class="form-textarea" rows="4"
+                      placeholder="Nature du partenariat et domaines de collaboration…">{{ partner.description or '' if partner else '' }}</textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Ordre d'affichage</label>
+            <input type="number" name="order" class="form-input"
+                   placeholder="0 = prioritaire"
+                   value="{{ partner.order or 0 if partner else 0 }}"
+                   min="0" style="width:150px;" />
+            <small class="form-hint">Ordre croissant (0 en premier).</small>
+          </div>
+        </div>
+
+        <!-- Logo -->
+        <div class="form-card">
+          <h3>🖼 Logo</h3>
+
+          {% if partner and partner.logo %}
+            <div style="padding:1rem;background:#f8f9fa;border-radius:8px;margin-bottom:1rem;
+                        display:flex;align-items:center;gap:1rem;">
+              <img src="{{ url_for('static', filename='images/uploads/' ~ partner.logo) }}"
+                   alt="Logo actuel"
+                   style="max-height:60px;max-width:140px;object-fit:contain;" />
+              <div style="font-size:11px;color:#888;">Logo actuel : {{ partner.logo }}</div>
+            </div>
+          {% endif %}
+
+          <div class="form-group">
+            <label class="form-label">
+              {{ 'Changer le logo' if partner and partner.logo else 'Uploader le logo' }}
+            </label>
+            <input type="file" name="logo" class="form-input"
+                   accept=".jpg,.jpeg,.png,.webp,.svg"
+                   style="padding:0.4rem;"
+                   onchange="previewLogo(this)" />
+            <small class="form-hint">PNG, SVG recommandé — Fond transparent — Max 2 Mo</small>
+          </div>
+
+          <div id="logo-preview"
+               style="display:none;align-items:center;justify-content:center;
+                      padding:1.5rem;background:#f8f9fa;border:2px dashed #e0e0e0;
+                      border-radius:8px;min-height:100px;margin-top:0.5rem;">
+          </div>
+        </div>
+
+        <!-- Toggles visibilité -->
+        <div class="form-card">
+          <h3>⚙️ Visibilité</h3>
+          <div class="toggle-row">
+            <input type="checkbox" name="is_active" id="is-active" class="toggle"
+                   {{ 'checked' if (partner and partner.is_active) or not partner else '' }} />
+            <label for="is-active">✅ Partenaire actif</label>
+          </div>
+          <div class="toggle-row">
+            <input type="checkbox" name="is_featured" id="is-featured" class="toggle"
+                   {{ 'checked' if partner and partner.is_featured else '' }} />
+            <label for="is-featured">⭐ Mis en avant (accueil)</label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <a href="{{ url_for('admin.partners_list') }}" class="btn btn-outline">Annuler</a>
+          <button type="submit" class="btn btn-primary">
+            💾 {{ 'Mettre à jour' if partner else 'Ajouter le partenaire' }}
+          </button>
+        </div>
+
+      </form>
+
+      <!-- Sidebar -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;
+                  position:sticky;top:calc(var(--topbar-h) + 1.5rem);">
+
+        <!-- Aperçu carte -->
+        <div class="form-card" style="padding:1.25rem;">
+          <h3 style="margin-bottom:0.75rem;">👁 Aperçu</h3>
+          <div style="border:1px solid #e0e0e0;border-radius:8px;
+                      padding:1.5rem;text-align:center;background:#f8f9fa;">
+            <div id="preview-logo-zone"
+                 style="width:80px;height:80px;background:#e0e0e0;border-radius:10px;
+                        display:flex;align-items:center;justify-content:center;
+                        margin:0 auto 0.75rem;font-size:28px;font-weight:700;color:#888;">
+              {{ partner.name[0].upper() if partner else '?' }}
+            </div>
+            <div style="font-weight:700;color:#0e3d63;font-size:0.875rem;
+                        margin-bottom:0.25rem;" id="preview-name">
+              {{ partner.name if partner else 'Nom du partenaire' }}
+            </div>
+            <div style="font-size:0.72rem;color:#888;" id="preview-country">
+              🌍 {{ partner.country or 'Cameroun' if partner else 'Cameroun' }}
+            </div>
+          </div>
+          <small class="form-hint" style="display:block;margin-top:0.5rem;">
+            Aperçu de la carte sur la page Partenaires.
+          </small>
+        </div>
+
+        <!-- Lien site -->
+        {% if partner and partner.website %}
+          <a href="{{ partner.website }}" target="_blank" rel="noopener"
+             class="btn btn-blue" style="width:100%;justify-content:center;">
+            🌐 Visiter le site
+          </a>
+        {% endif %}
+
+        <!-- Suppression -->
+        {% if partner %}
+          <div class="form-card" style="padding:1.25rem;border:1px solid #fde8e8;background:#fff8f8;">
+            <h3 style="color:#c53030;margin-bottom:0.75rem;font-size:0.9rem;">
+              ⚠️ Zone dangereuse
+            </h3>
+            <p style="font-size:0.78rem;color:#888;margin-bottom:0.75rem;">
+              La suppression est irréversible.
+            </p>
+            <form method="POST"
+                  action="{{ url_for('admin.partner_delete', pid=partner.id) }}"
+                  onsubmit="return confirm('Supprimer ce partenaire ?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-danger"
+                      style="width:100%;justify-content:center;">
+                🗑 Supprimer
+              </button>
+            </form>
+          </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function previewLogo(input) {
+  const preview     = document.getElementById('logo-preview');
+  const logoZone    = document.getElementById('preview-logo-zone');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.style.display = 'flex';
+      preview.innerHTML = `<img src="${e.target.result}" alt="Aperçu"
+        style="max-height:80px;max-width:200px;object-fit:contain;" />`;
+      logoZone.innerHTML = `<img src="${e.target.result}" alt="Logo"
+        style="max-height:60px;max-width:120px;object-fit:contain;" />`;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+
+</body>
+</html>

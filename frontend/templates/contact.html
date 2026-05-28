@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+
+{% block title %}Contact — ACRITEE{% endblock %}
+{% block meta_desc %}Contactez l'ACRITEE : Association Camerounaise pour la Recherche et l'Innovation en Technologie de l'Énergie et de l'Environnement. Siège à Ebolowa, antenne à Yaoundé.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>Contact</span>
+    </div>
+    <h1>Contactez-nous</h1>
+    <p>Notre équipe est disponible pour répondre à toutes vos questions.</p>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start;">
+
+      <!-- ══════════════════════════════════════════════════════
+           FORMULAIRE DE CONTACT
+           ══════════════════════════════════════════════════ -->
+      <div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=True) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'success' if category == 'success'
+                                         else 'error' if category == 'danger'
+                                         else 'info' }}"
+                   role="alert" style="margin-bottom:1.5rem;">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:2.5rem;box-shadow:var(--shadow-md);">
+
+          <h2 style="font-size:var(--text-2xl);color:var(--blue-800);
+                     margin-bottom:0.5rem;">
+            Envoyez-nous un message
+          </h2>
+          <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                    margin-bottom:2rem;">
+            Nous vous répondons sous <strong>48 heures ouvrables</strong>.
+          </p>
+
+          <form method="POST"
+                action="{{ url_for('public.contact') }}"
+                id="contact-form"
+                novalidate>
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <!-- Honeypot anti-spam (champ invisible) -->
+            <div style="display:none;">
+              <input type="text" name="website_url" tabindex="-1"
+                     autocomplete="off" />
+            </div>
+
+            <!-- Nom -->
+            <div class="form-group">
+              <label class="form-label">
+                Nom complet <span class="required">*</span>
+              </label>
+              <input type="text" name="name" class="form-input"
+                     placeholder="Votre nom et prénom"
+                     value="{{ form_data.get('name', '') if form_data else '' }}"
+                     required minlength="2" />
+              <div class="field-error" style="color:#e53e3e;font-size:12px;
+                                              margin-top:4px;"></div>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+              <label class="form-label">
+                Adresse email <span class="required">*</span>
+              </label>
+              <input type="email" name="email" class="form-input"
+                     placeholder="votre@email.com"
+                     value="{{ form_data.get('email', '') if form_data else '' }}"
+                     required />
+              <div class="field-error" style="color:#e53e3e;font-size:12px;
+                                              margin-top:4px;"></div>
+            </div>
+
+            <!-- Objet -->
+            <div class="form-group">
+              <label class="form-label">Objet de la demande</label>
+              <select name="subject" class="form-select">
+                <option value="">-- Choisissez un objet --</option>
+                {% set sujet = request.args.get('sujet', '') %}
+                {% for val, label in [
+                  ('inscription-formation',  '🎓 Inscription à une formation'),
+                  ('partenariat-recherche',  '🔬 Partenariat de recherche'),
+                  ('expertise-technique',    '⚙️ Expertise / Consultation technique'),
+                  ('adhesion',               '🤝 Adhésion à l\'association'),
+                  ('stage-alternance',       '📋 Stage ou alternance'),
+                  ('soumettre-article',      '📄 Soumission d\'article scientifique'),
+                  ('organiser-evenement',    '📅 Organiser un événement'),
+                  ('formation-sur-mesure',   '🎯 Formation sur mesure'),
+                  ('media-presse',           '📰 Média / Presse'),
+                  ('autre',                  '💬 Autre demande'),
+                ] %}
+                  <option value="{{ val }}"
+                    {{ 'selected' if sujet == val or (form_data and form_data.get('subject') == val) }}>
+                    {{ label }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Niveau d'études (optionnel) -->
+            <div class="form-group">
+              <label class="form-label">Niveau d'études (optionnel)</label>
+              <select name="education_level" class="form-select">
+                <option value="">-- Non applicable --</option>
+                {% for val in ['Baccalauréat','BTS / DUT','Licence / Bachelor',
+                               'Master / Ingénieur','Doctorat','Professionnel en activité'] %}
+                  <option value="{{ val }}"
+                    {{ 'selected' if form_data and form_data.get('education_level') == val }}>
+                    {{ val }}
+                  </option>
+                {% endfor %}
+              </select>
+              <small style="color:var(--neutral-400);font-size:11px;">
+                Utile pour les demandes de stage, formation ou adhésion
+              </small>
+            </div>
+
+            <!-- Message -->
+            <div class="form-group">
+              <label class="form-label">
+                Message <span class="required">*</span>
+              </label>
+              <textarea name="message" class="form-textarea" rows="6"
+                        placeholder="Décrivez votre demande en détail…"
+                        required minlength="20">{{ form_data.get('message', '') if form_data else '' }}</textarea>
+              <div class="field-error" style="color:#e53e3e;font-size:12px;
+                                              margin-top:4px;"></div>
+            </div>
+
+            <!-- Bouton -->
+            <button type="submit" class="btn btn-primary btn-lg"
+                    style="width:100%;" id="send-btn">
+              ✉️ Envoyer le message
+            </button>
+
+          </form>
+
+        </div>
+
+        <!-- WhatsApp direct -->
+        <div style="margin-top:1.5rem;background:white;border-radius:var(--radius-lg);
+                    padding:1.5rem;box-shadow:var(--shadow-md);
+                    display:flex;align-items:center;gap:1rem;">
+          <div style="width:56px;height:56px;background:#25D366;border-radius:50%;
+                      display:flex;align-items:center;justify-content:center;
+                      font-size:28px;flex-shrink:0;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+            </svg>
+          </div>
+          <div style="flex:1;">
+            <div style="font-weight:700;color:var(--neutral-800);margin-bottom:2px;">
+              Préférez WhatsApp ?
+            </div>
+            <div style="font-size:var(--text-sm);color:var(--neutral-500);">
+              Contactez-nous directement pour une réponse rapide.
+            </div>
+          </div>
+          <a href="https://wa.me/237699999999?text=Bonjour%20ACRITEE%2C%20je%20souhaite%20des%20informations."
+             target="_blank" rel="noopener"
+             class="btn btn-sm"
+             style="background:#25D366;color:white;border:none;flex-shrink:0;">
+            Écrire
+          </a>
+        </div>
+
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════
+           INFORMATIONS DE CONTACT
+           ══════════════════════════════════════════════════ -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+        <!-- Direction -->
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:1.75rem;box-shadow:var(--shadow-md);">
+          <h3 style="font-size:var(--text-lg);color:var(--blue-800);
+                     margin-bottom:1.25rem;padding-bottom:0.75rem;
+                     border-bottom:2px solid var(--green-100);">
+            👥 Direction ACRITEE
+          </h3>
+
+          <!-- Présidente -->
+          <div style="display:flex;gap:1rem;margin-bottom:1.25rem;
+                      padding-bottom:1.25rem;border-bottom:1px solid var(--neutral-100);">
+            <div style="width:52px;height:52px;
+                        background:linear-gradient(135deg,var(--green-500),var(--blue-500));
+                        border-radius:50%;display:flex;align-items:center;
+                        justify-content:center;color:white;font-size:20px;
+                        font-weight:700;flex-shrink:0;">
+              S
+            </div>
+            <div>
+              <div style="font-weight:700;color:var(--blue-800);font-size:var(--text-base);">
+                Pr Salomé Ndjakomo Essiane
+              </div>
+              <div style="color:var(--green-600);font-size:var(--text-sm);
+                          font-weight:600;margin-bottom:0.35rem;">
+                Présidente — ACRITEE
+              </div>
+              <div style="font-size:var(--text-xs);color:var(--neutral-500);">
+                Professeure à l'ENSET d'Ebolowa · Spécialiste énergie & environnement
+              </div>
+            </div>
+          </div>
+
+          <!-- Responsable Formation -->
+          <div style="display:flex;gap:1rem;">
+            <div style="width:52px;height:52px;
+                        background:linear-gradient(135deg,var(--blue-600),var(--green-600));
+                        border-radius:50%;display:flex;align-items:center;
+                        justify-content:center;color:white;font-size:20px;
+                        font-weight:700;flex-shrink:0;">
+              M
+            </div>
+            <div>
+              <div style="font-weight:700;color:var(--blue-800);font-size:var(--text-base);">
+                Dr Mathieu Jean Pierre Pesdjock
+              </div>
+              <div style="color:var(--green-600);font-size:var(--text-sm);
+                          font-weight:600;margin-bottom:0.35rem;">
+                Consultant · Responsable Formation
+              </div>
+              <div style="font-size:var(--text-xs);color:var(--neutral-500);">
+                Coordination des formations techniques et professionnelles
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sièges -->
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:1.75rem;box-shadow:var(--shadow-md);">
+          <h3 style="font-size:var(--text-lg);color:var(--blue-800);
+                     margin-bottom:1.25rem;padding-bottom:0.75rem;
+                     border-bottom:2px solid var(--green-100);">
+            📍 Nos localisations
+          </h3>
+
+          <!-- Siège Ebolowa -->
+          <div style="margin-bottom:1.25rem;padding-bottom:1.25rem;
+                      border-bottom:1px solid var(--neutral-100);">
+            <div style="display:flex;align-items:center;gap:0.5rem;
+                        margin-bottom:0.75rem;">
+              <span style="background:var(--green-500);color:white;
+                           padding:0.2rem 0.6rem;border-radius:20px;
+                           font-size:11px;font-weight:700;">
+                SIÈGE OPÉRATIONNEL
+              </span>
+            </div>
+            <div style="font-weight:700;color:var(--blue-800);
+                        margin-bottom:0.5rem;font-size:var(--text-base);">
+              🏫 Ebolowa
+            </div>
+            {% for line in [
+              ('📍', 'ENSET d\'Ebolowa, Ebolowa, Sud Cameroun'),
+              ('🏢', 'École Normale Supérieure d\'Enseignement Technique'),
+              ('🇨🇲', 'Cameroun'),
+            ] %}
+              <div style="display:flex;gap:0.5rem;font-size:var(--text-sm);
+                          color:var(--neutral-600);margin-bottom:0.35rem;">
+                <span>{{ line[0] }}</span>
+                <span>{{ line[1] }}</span>
+              </div>
+            {% endfor %}
+            <a href="https://maps.google.com/?q=ENSET+Ebolowa+Cameroun"
+               target="_blank" rel="noopener"
+               class="btn btn-outline btn-sm" style="margin-top:0.75rem;">
+              📌 Voir sur Google Maps
+            </a>
+          </div>
+
+          <!-- Antenne Yaoundé -->
+          <div>
+            <div style="display:flex;align-items:center;gap:0.5rem;
+                        margin-bottom:0.75rem;">
+              <span style="background:var(--blue-600);color:white;
+                           padding:0.2rem 0.6rem;border-radius:20px;
+                           font-size:11px;font-weight:700;">
+                ANTENNE RECHERCHE
+              </span>
+            </div>
+            <div style="font-weight:700;color:var(--blue-800);
+                        margin-bottom:0.5rem;font-size:var(--text-base);">
+              🏙 Yaoundé
+            </div>
+            {% for line in [
+              ('📍', 'Yaoundé, Centre Cameroun'),
+              ('🔬', 'Collaboration ministères & organismes de recherche'),
+              ('🇨🇲', 'Cameroun'),
+            ] %}
+              <div style="display:flex;gap:0.5rem;font-size:var(--text-sm);
+                          color:var(--neutral-600);margin-bottom:0.35rem;">
+                <span>{{ line[0] }}</span>
+                <span>{{ line[1] }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Contacts rapides -->
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:1.75rem;box-shadow:var(--shadow-md);">
+          <h3 style="font-size:var(--text-lg);color:var(--blue-800);
+                     margin-bottom:1.25rem;padding-bottom:0.75rem;
+                     border-bottom:2px solid var(--green-100);">
+            📞 Contacts directs
+          </h3>
+          {% for contact in [
+            ('✉️', 'Email général',      'contact@acritee.org',
+             'mailto:contact@acritee.org'),
+            ('✉️', 'Email recherche',    'recherche@acritee.org',
+             'mailto:recherche@acritee.org'),
+            ('📞', 'Téléphone Ebolowa',  '+237 6XX XX XX XX',
+             'tel:+237600000000'),
+            ('💬', 'WhatsApp',           '+237 6XX XX XX XX',
+             'https://wa.me/237699999999'),
+          ] %}
+            <div style="display:flex;align-items:center;gap:0.75rem;
+                        padding:0.75rem 0;border-bottom:1px solid var(--neutral-100);">
+              <span style="font-size:20px;flex-shrink:0;">{{ contact[0] }}</span>
+              <div style="flex:1;">
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;
+                            color:var(--neutral-400);font-weight:600;">
+                  {{ contact[1] }}
+                </div>
+                <a href="{{ contact[3] }}"
+                   style="font-size:var(--text-sm);color:var(--blue-700);
+                          font-weight:600;transition:color var(--transition);"
+                   onmouseover="this.style.color='var(--green-600)'"
+                   onmouseout="this.style.color='var(--blue-700)'">
+                  {{ contact[2] }}
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+
+          <!-- Réseaux sociaux -->
+          <div style="margin-top:1rem;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;
+                        color:var(--neutral-400);font-weight:600;margin-bottom:0.75rem;">
+              Réseaux sociaux
+            </div>
+            <div style="display:flex;gap:0.75rem;">
+              {% for net in [
+                ('#','🔵','Facebook'),('#','🐦','Twitter / X'),
+                ('#','💼','LinkedIn'),('#','▶','YouTube'),
+              ] %}
+                <a href="{{ net[0] }}" title="{{ net[2] }}"
+                   style="width:38px;height:38px;background:var(--neutral-100);
+                          border-radius:8px;display:flex;align-items:center;
+                          justify-content:center;font-size:18px;
+                          transition:all var(--transition);"
+                   onmouseover="this.style.background='var(--green-500)'"
+                   onmouseout="this.style.background='var(--neutral-100)'">
+                  {{ net[1] }}
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Horaires -->
+        <div style="background:var(--green-900);border-radius:var(--radius-lg);
+                    padding:1.5rem;color:white;">
+          <h3 style="font-size:var(--text-base);color:var(--green-300);
+                     margin-bottom:1rem;">
+            🕐 Horaires d'ouverture
+          </h3>
+          {% for h in [
+            ('Lundi – Vendredi',  '07h30 – 16h30'),
+            ('Samedi',            '08h00 – 13h00 (selon activités)'),
+            ('Dimanche',          'Fermé'),
+          ] %}
+            <div style="display:flex;justify-content:space-between;
+                        font-size:var(--text-sm);margin-bottom:0.5rem;
+                        padding-bottom:0.5rem;
+                        border-bottom:1px solid rgba(255,255,255,0.08);">
+              <span style="color:rgba(255,255,255,0.7);">{{ h[0] }}</span>
+              <span style="color:var(--green-300);font-weight:600;">{{ h[1] }}</span>
+            </div>
+          {% endfor %}
+          <p style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:0.75rem;">
+            * Les horaires peuvent varier lors des événements et formations.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── CARTE GOOGLE MAPS ────────────────────────────────────── -->
+<section style="margin-top:0;">
+  <div style="position:relative;">
+    <div style="position:absolute;top:1rem;left:50%;transform:translateX(-50%);
+                z-index:10;background:white;padding:0.6rem 1.25rem;
+                border-radius:var(--radius-full);box-shadow:var(--shadow-lg);
+                font-size:var(--text-sm);font-weight:600;color:var(--blue-800);
+                white-space:nowrap;">
+      📍 ENSET d'Ebolowa — Siège ACRITEE
+    </div>
+    <!-- Carte Google Maps — ENSET Ebolowa -->
+    <iframe
+      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3979.7!2d11.1502!3d2.9002!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x10600b0000000001%3A0x1!2sENSET+Ebolowa%2C+Cameroun!5e0!3m2!1sfr!2scm!4v1620000000000"
+      width="100%"
+      height="400"
+      style="border:0;display:block;"
+      allowfullscreen=""
+      loading="lazy"
+      referrerpolicy="no-referrer-when-downgrade"
+      title="Localisation ACRITEE — ENSET Ebolowa, Cameroun">
+    </iframe>
+  </div>
+</section>
+
+
+<!-- ── FAQ rapide ───────────────────────────────────────────── -->
+<section class="section section--gray">
+  <div class="container">
+    <div class="section-header">
+      <h2>Questions fréquentes</h2>
+    </div>
+    <div style="max-width:760px;margin:0 auto;display:flex;
+                flex-direction:column;gap:1rem;">
+      {% for faq in [
+        ('Comment rejoindre ACRITEE ?',
+         'Envoyez un email à contact@acritee.org avec votre CV et une lettre de motivation précisant vos domaines d\'intérêt. Notre équipe vous contactera sous 5 jours ouvrables.'),
+        ('Comment s\'inscrire à une formation ?',
+         'Consultez notre page Formations, choisissez le programme souhaité et cliquez sur "S\'inscrire". Vous pouvez aussi nous contacter directement via ce formulaire ou WhatsApp.'),
+        ('Comment soumettre un article scientifique ?',
+         'Rendez-vous sur notre page "Soumettre un article", remplissez le formulaire et uploadez votre PDF. Vous serez notifié par email à chaque étape du processus d\'évaluation.'),
+        ('Proposez-vous des stages ?',
+         'Oui, ACRITEE accueille des stagiaires et alternants. Précisez "Stage ou alternance" dans l\'objet de votre message et joignez votre CV.'),
+        ('Comment devenir partenaire ?',
+         'Contactez-nous en précisant "Partenariat de recherche" dans l\'objet. Nous vous proposerons une rencontre pour discuter des modalités de collaboration.'),
+      ] %}
+        <details style="background:white;border-radius:var(--radius-md);
+                        padding:1.25rem 1.5rem;box-shadow:var(--shadow-sm);
+                        cursor:pointer;">
+          <summary style="font-weight:700;color:var(--blue-800);
+                          font-size:var(--text-base);list-style:none;
+                          display:flex;justify-content:space-between;
+                          align-items:center;gap:1rem;">
+            {{ faq[0] }}
+            <span style="color:var(--green-500);font-size:20px;flex-shrink:0;">＋</span>
+          </summary>
+          <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                    line-height:1.8;margin-top:0.75rem;
+                    padding-top:0.75rem;border-top:1px solid var(--neutral-100);">
+            {{ faq[1] }}
+          </p>
+        </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* ── Validation formulaire contact ─────────────────────── */
+  const form = document.getElementById('contact-form');
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      let valid = true;
+      const btn = document.getElementById('send-btn');
+
+      /* Nom */
+      const name = form.querySelector('[name="name"]');
+      if (!name.value.trim() || name.value.trim().length < 2) {
+        showError(name, 'Veuillez entrer votre nom complet.');
+        valid = false;
+      } else clearError(name);
+
+      /* Email */
+      const email = form.querySelector('[name="email"]');
+      const re    = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email.value.trim() || !re.test(email.value)) {
+        showError(email, 'Veuillez entrer une adresse email valide.');
+        valid = false;
+      } else clearError(email);
+
+      /* Message */
+      const msg = form.querySelector('[name="message"]');
+      if (!msg.value.trim() || msg.value.trim().length < 20) {
+        showError(msg, 'Votre message doit contenir au moins 20 caractères.');
+        valid = false;
+      } else clearError(msg);
+
+      if (!valid) { e.preventDefault(); return; }
+
+      /* Feedback envoi */
+      btn.innerHTML  = '⏳ Envoi en cours…';
+      btn.disabled   = true;
+      btn.style.opacity = '0.75';
+    });
+
+    /* Effacement erreurs en temps réel */
+    form.querySelectorAll('.form-input, .form-textarea').forEach(field => {
+      field.addEventListener('input', () => clearError(field));
+    });
+  }
+
+  function showError(field, msg) {
+    field.style.borderColor = '#e53e3e';
+    const err = field.parentElement.querySelector('.field-error');
+    if (err) err.textContent = msg;
+  }
+  function clearError(field) {
+    field.style.borderColor = '';
+    const err = field.parentElement.querySelector('.field-error');
+    if (err) err.textContent = '';
+  }
+
+  /* ── Accordéon FAQ ─────────────────────────────────────── */
+  document.querySelectorAll('details').forEach(det => {
+    det.addEventListener('toggle', function() {
+      const plus = this.querySelector('summary span');
+      if (plus) plus.textContent = this.open ? '－' : '＋';
+    });
+  });
+</script>
+{% endblock %}

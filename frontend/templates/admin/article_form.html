@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title }} — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+  <!-- Éditeur WYSIWYG Quill -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet" />
+  <style>
+    .ql-container { font-family: 'Source Sans 3', sans-serif; font-size: 15px; min-height: 320px; }
+    .ql-toolbar { border-radius: 6px 6px 0 0; border-color: #e0e0e0 !important; }
+    .ql-container { border-radius: 0 0 6px 6px; border-color: #e0e0e0 !important; }
+    .ql-editor { min-height: 320px; line-height: 1.8; }
+    .ql-container.ql-focused,
+    .ql-toolbar:has(+ .ql-container.ql-focused) {
+      border-color: #22a362 !important;
+    }
+    /* Aperçu image actuelle */
+    .current-img {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.75rem; background: #f8f8f8;
+      border-radius: 6px; margin-top: 0.5rem;
+    }
+    .current-img img {
+      width: 80px; height: 60px;
+      object-fit: cover; border-radius: 4px;
+    }
+    /* Compteur caractères */
+    .char-count { font-size: 11px; color: #888; text-align: right; margin-top: 2px; }
+    /* Tags input */
+    .tags-input-wrap {
+      border: 2px solid #e0e0e0; border-radius: 6px;
+      padding: 0.4rem 0.6rem; display: flex;
+      flex-wrap: wrap; gap: 0.3rem; cursor: text;
+      transition: border-color 0.2s;
+      background: white;
+    }
+    .tags-input-wrap:focus-within { border-color: #22a362; }
+    .tag-chip {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      background: #d4f5e5; color: #155c38;
+      padding: 0.15rem 0.5rem; border-radius: 20px;
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .tag-chip button {
+      background: none; border: none; color: #155c38;
+      font-size: 14px; line-height: 1; padding: 0; cursor: pointer;
+    }
+    .tags-input-wrap input {
+      border: none; outline: none; font-size: 0.875rem;
+      min-width: 120px; flex: 1; font-family: inherit;
+    }
+    /* Sticky actions */
+    .sticky-actions {
+      position: sticky; bottom: 0;
+      background: white; border-top: 1px solid #e0e0e0;
+      padding: 1rem 1.75rem;
+      display: flex; gap: 0.75rem; justify-content: flex-end;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content" style="padding-bottom:5rem;">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">
+          {{ '✏️ Modifier' if article else '📝 Nouvel' }} article
+        </h1>
+        <p class="page-subtitle">
+          {{ article.title[:50] if article else 'Créer un nouvel article de blog' }}
+        </p>
+      </div>
+      <a href="{{ url_for('admin.articles_list') }}" class="btn btn-outline">
+        ← Retour à la liste
+      </a>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('admin.article_edit', art_id=article.id) if article
+                   else url_for('admin.article_create') }}"
+          enctype="multipart/form-data"
+          id="article-form">
+
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <!-- Contenu Quill (rempli au submit) -->
+      <input type="hidden" name="content" id="content-hidden" />
+
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start;">
+
+        <!-- ── COLONNE PRINCIPALE ───────────────────────────── -->
+        <div>
+
+          <!-- Titre -->
+          <div class="form-card">
+            <h3>📋 Contenu principal</h3>
+
+            <div class="form-group">
+              <label class="form-label">
+                Titre <span class="required">*</span>
+              </label>
+              <input type="text" name="title" id="title-input"
+                     class="form-input"
+                     placeholder="Titre de l'article"
+                     value="{{ article.title if article else '' }}"
+                     required maxlength="255"
+                     oninput="updateCharCount(this,'title-count',255);updateSlugPreview(this.value)" />
+              <div style="display:flex;justify-content:space-between;">
+                <small class="form-hint">
+                  URL : /actualites/<span id="slug-preview" style="color:#22a362;">
+                    {{ article.slug if article else '…' }}
+                  </span>
+                </small>
+                <span class="char-count">
+                  <span id="title-count">{{ article.title|length if article else 0 }}</span>/255
+                </span>
+              </div>
+            </div>
+
+            <!-- Extrait -->
+            <div class="form-group">
+              <label class="form-label">Extrait / Résumé court</label>
+              <textarea name="excerpt" class="form-textarea" rows="2"
+                        placeholder="Résumé affiché dans la liste des articles (max. 200 caractères)"
+                        maxlength="200"
+                        oninput="updateCharCount(this,'excerpt-count',200)">{{ article.excerpt or '' if article else '' }}</textarea>
+              <div class="char-count">
+                <span id="excerpt-count">{{ article.excerpt|length if article and article.excerpt else 0 }}</span>/200
+              </div>
+            </div>
+
+            <!-- Éditeur WYSIWYG -->
+            <div class="form-group">
+              <label class="form-label">
+                Contenu complet <span class="required">*</span>
+              </label>
+              <div id="quill-editor">{{ article.content|safe if article and article.content else '' }}</div>
+              <small class="form-hint">
+                Utilisez la barre d'outils pour formater votre texte.
+              </small>
+            </div>
+          </div>
+
+          <!-- SEO -->
+          <div class="form-card">
+            <h3>🔍 SEO (référencement)</h3>
+            <div class="form-group">
+              <label class="form-label">Titre SEO (meta title)</label>
+              <input type="text" name="meta_title" class="form-input"
+                     placeholder="Titre pour les moteurs de recherche (max 70 car.)"
+                     value="{{ article.meta_title or '' if article else '' }}"
+                     maxlength="70"
+                     oninput="updateCharCount(this,'meta-title-count',70)" />
+              <div class="char-count">
+                <span id="meta-title-count">{{ article.meta_title|length if article and article.meta_title else 0 }}</span>/70
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description SEO (meta description)</label>
+              <textarea name="meta_desc" class="form-textarea" rows="2"
+                        placeholder="Description pour Google (max 160 caractères)"
+                        maxlength="160"
+                        oninput="updateCharCount(this,'meta-desc-count',160)">{{ article.meta_desc or '' if article else '' }}</textarea>
+              <div class="char-count">
+                <span id="meta-desc-count">{{ article.meta_desc|length if article and article.meta_desc else 0 }}</span>/160
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ── SIDEBAR OPTIONS ──────────────────────────────── -->
+        <div style="display:flex;flex-direction:column;gap:1.25rem;
+                    position:sticky;top:calc(var(--topbar-h) + 1.5rem);">
+
+          <!-- Publication -->
+          <div class="form-card" style="padding:1.25rem;">
+            <h3 style="margin-bottom:1rem;">🚀 Publication</h3>
+
+            <div class="form-group">
+              <label class="form-label">Statut actuel</label>
+              <div style="padding:0.5rem;background:#f8f8f8;border-radius:6px;
+                          font-size:0.875rem;font-weight:600;">
+                {% if article %}
+                  <span class="badge badge-{{ 'green' if article.status == 'published'
+                                              else 'gold' if article.status == 'draft'
+                                              else 'gray' }}">
+                    {{ {'published':'✅ Publié','draft':'📝 Brouillon','archived':'📦 Archivé'}
+                       .get(article.status, article.status) }}
+                  </span>
+                {% else %}
+                  <span class="badge badge-gold">📝 Nouveau brouillon</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <button type="submit" name="action" value="save"
+                      class="btn btn-outline" style="width:100%;justify-content:center;">
+                💾 Enregistrer brouillon
+              </button>
+              <button type="submit" name="action" value="publish"
+                      class="btn btn-primary" style="width:100%;justify-content:center;">
+                🌐 Publier
+              </button>
+              {% if article and article.status == 'published' %}
+                <button type="submit" name="action" value="unpublish"
+                        class="btn btn-outline" style="width:100%;justify-content:center;
+                               color:#e53e3e;border-color:#e53e3e;">
+                  ⏸ Dépublier
+                </button>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Catégorie & auteur -->
+          <div class="form-card" style="padding:1.25rem;">
+            <h3 style="margin-bottom:1rem;">🏷 Classification</h3>
+
+            <div class="form-group">
+              <label class="form-label">Catégorie <span class="required">*</span></label>
+              <select name="category" class="form-select" required>
+                {% for cat in ['Actualité','Recherche','Formation','Événement','Partenariat'] %}
+                  <option value="{{ cat }}"
+                    {{ 'selected' if article and article.category == cat else '' }}>
+                    {{ cat }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Auteur</label>
+              <input type="text" name="author" class="form-input"
+                     placeholder="Nom de l'auteur"
+                     value="{{ article.author or '' if article else current_user.name }}" />
+            </div>
+
+            <!-- Tags -->
+            <div class="form-group">
+              <label class="form-label">Tags / Mots-clés</label>
+              <div class="tags-input-wrap" id="tags-wrap" onclick="focusTags()">
+                <span id="tags-chips"></span>
+                <input type="text" id="tags-text-input"
+                       placeholder="Ajouter un tag…"
+                       onkeydown="handleTagInput(event)" />
+              </div>
+              <input type="hidden" name="tags" id="tags-hidden"
+                     value="{{ article.tags_list|join(',') if article else '' }}" />
+              <small class="form-hint">Appuyez sur Entrée ou virgule pour ajouter</small>
+            </div>
+
+            <!-- Mise en avant -->
+            <div class="toggle-row">
+              <input type="checkbox" name="is_featured" id="is-featured"
+                     class="toggle"
+                     {{ 'checked' if article and article.is_featured else '' }} />
+              <label for="is-featured">⭐ Mettre en avant (accueil)</label>
+            </div>
+          </div>
+
+          <!-- Image -->
+          <div class="form-card" style="padding:1.25rem;">
+            <h3 style="margin-bottom:1rem;">🖼 Image principale</h3>
+
+            {% if article and article.image %}
+              <div class="current-img">
+                <img src="{{ url_for('static', filename='images/uploads/' ~ article.image) }}"
+                     alt="Image actuelle" id="current-img-preview" />
+                <div style="font-size:0.78rem;color:#666;">
+                  Image actuelle<br/>
+                  <span style="font-size:10px;color:#aaa;">{{ article.image }}</span>
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="form-group" style="margin-top:0.75rem;">
+              <label class="form-label">
+                {{ 'Changer l\'image' if article and article.image else 'Choisir une image' }}
+              </label>
+              <input type="file" name="image" id="image-input"
+                     accept=".jpg,.jpeg,.png,.webp,.gif"
+                     class="form-input" style="padding:0.4rem;"
+                     onchange="previewImage(this)" />
+              <small class="form-hint">JPG, PNG, WebP — Max 5 Mo</small>
+              <div class="img-preview-wrap" id="img-preview"
+                   style="{{ 'display:none' if not (article and article.image) else '' }}">
+                📷
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Texte alternatif (SEO)</label>
+              <input type="text" name="image_alt" class="form-input"
+                     placeholder="Description de l'image pour l'accessibilité"
+                     value="{{ article.image_alt or '' if article else '' }}" />
+            </div>
+          </div>
+
+          <!-- Lien vers l'article publié -->
+          {% if article and article.status == 'published' %}
+            <a href="{{ url_for('public.article', slug=article.slug) }}"
+               target="_blank"
+               class="btn btn-blue" style="width:100%;justify-content:center;">
+              👁 Voir l'article publié
+            </a>
+          {% endif %}
+
+        </div>
+      </div>
+    </form>
+
+  </div>
+
+  <!-- Actions sticky en bas -->
+  <div class="sticky-actions">
+    <a href="{{ url_for('admin.articles_list') }}" class="btn btn-outline">
+      Annuler
+    </a>
+    <button type="button" onclick="submitForm('save')" class="btn btn-outline">
+      💾 Brouillon
+    </button>
+    <button type="button" onclick="submitForm('publish')" class="btn btn-primary">
+      🌐 Publier
+    </button>
+  </div>
+
+</div>
+
+<!-- Quill JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+<script>
+/* ── Éditeur Quill ──────────────────────────────────────── */
+const quill = new Quill('#quill-editor', {
+  theme: 'snow',
+  placeholder: 'Rédigez votre article ici…',
+  modules: {
+    toolbar: [
+      [{ header: [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ color: [] }, { background: [] }],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      [{ align: [] }],
+      ['blockquote', 'code-block'],
+      ['link', 'image'],
+      ['clean']
+    ]
+  }
+});
+
+/* ── Soumission du formulaire ───────────────────────────── */
+function submitForm(action) {
+  document.getElementById('content-hidden').value = quill.root.innerHTML;
+  const form = document.getElementById('article-form');
+  // Crée un input hidden temporaire pour l'action
+  let actionInput = form.querySelector('[name="action"]');
+  if (!actionInput) {
+    actionInput = document.createElement('input');
+    actionInput.type = 'hidden';
+    actionInput.name = 'action';
+    form.appendChild(actionInput);
+  }
+  actionInput.value = action;
+  form.submit();
+}
+
+/* Intercepte aussi les boutons submit dans la sidebar */
+document.getElementById('article-form').addEventListener('submit', function() {
+  document.getElementById('content-hidden').value = quill.root.innerHTML;
+});
+
+/* ── Compteur de caractères ─────────────────────────────── */
+function updateCharCount(el, id, max) {
+  const count = el.value.length;
+  const span  = document.getElementById(id);
+  if (span) {
+    span.textContent = count;
+    span.style.color = count > max * 0.9 ? '#e53e3e' : '#888';
+  }
+}
+
+/* ── Prévisualisation du slug ───────────────────────────── */
+function updateSlugPreview(title) {
+  const slug = title.toLowerCase()
+    .replace(/[àáâ]/g,'a').replace(/[èéê]/g,'e')
+    .replace(/[ìí]/g,'i').replace(/[òó]/g,'o')
+    .replace(/[ùú]/g,'u').replace(/ç/g,'c')
+    .replace(/[^a-z0-9\s-]/g,'')
+    .replace(/\s+/g,'-').replace(/-+/g,'-').trim().slice(0,60);
+  const el = document.getElementById('slug-preview');
+  if (el) el.textContent = slug || '…';
+}
+
+/* ── Prévisualisation image ─────────────────────────────── */
+function previewImage(input) {
+  const preview = document.getElementById('img-preview');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.innerHTML = `<img src="${e.target.result}" alt="Aperçu" />`;
+      preview.style.display = 'flex';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+/* ── Gestion des tags ───────────────────────────────────── */
+let tags = [];
+
+function initTags() {
+  const hidden = document.getElementById('tags-hidden');
+  if (hidden.value) {
+    tags = hidden.value.split(',').map(t => t.trim()).filter(Boolean);
+    renderTags();
+  }
+}
+
+function renderTags() {
+  const chips = document.getElementById('tags-chips');
+  chips.innerHTML = tags.map((t, i) => `
+    <span class="tag-chip">
+      ${t}
+      <button type="button" onclick="removeTag(${i})">×</button>
+    </span>
+  `).join('');
+  document.getElementById('tags-hidden').value = tags.join(',');
+}
+
+function addTag(val) {
+  const tag = val.trim().replace(/,/g,'');
+  if (tag && !tags.includes(tag) && tags.length < 10) {
+    tags.push(tag);
+    renderTags();
+  }
+}
+
+function removeTag(i) {
+  tags.splice(i, 1);
+  renderTags();
+}
+
+function handleTagInput(e) {
+  const input = e.target;
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    addTag(input.value);
+    input.value = '';
+  } else if (e.key === 'Backspace' && !input.value && tags.length) {
+    tags.pop();
+    renderTags();
+  }
+}
+
+function focusTags() {
+  document.getElementById('tags-text-input').focus();
+}
+
+/* ── Init ───────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  initTags();
+  // Init compteurs
+  ['title-input'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) updateCharCount(el, id.replace('-input','-count'), 255);
+  });
+});
+</script>
+
+</body>
+</html>

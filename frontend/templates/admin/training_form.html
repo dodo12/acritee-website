@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title }} — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet" />
+  <style>
+    .ql-container { font-family:'Source Sans 3',sans-serif; font-size:14px; }
+    .ql-editor    { min-height:180px; line-height:1.8; }
+    .ql-toolbar   { border-radius:6px 6px 0 0; border-color:#e0e0e0 !important; }
+    .ql-container { border-radius:0 0 6px 6px; border-color:#e0e0e0 !important; }
+    .sticky-actions {
+      position:sticky; bottom:0; background:white;
+      border-top:1px solid #e0e0e0; padding:1rem 1.75rem;
+      display:flex; gap:0.75rem; justify-content:flex-end;
+      box-shadow:0 -4px 12px rgba(0,0,0,0.06); z-index:50; margin-top:2rem;
+    }
+    .level-selector {
+      display:grid; grid-template-columns:repeat(4,1fr); gap:0.5rem;
+      margin-top:0.4rem;
+    }
+    .level-btn {
+      padding:0.5rem 0.25rem; border-radius:6px;
+      border:2px solid #e0e0e0; background:white;
+      font-size:0.75rem; font-weight:600; text-align:center;
+      cursor:pointer; transition:all 0.15s;
+    }
+    .level-btn.selected-debutant     { border-color:#22a362;background:#d4f5e5;color:#155c38; }
+    .level-btn.selected-intermediaire{ border-color:#e8b84b;background:#fef3d0;color:#a07c10; }
+    .level-btn.selected-avance       { border-color:#e88a4b;background:#fde8d0;color:#a04010; }
+    .level-btn.selected-expert       { border-color:#e53e3e;background:#fde8e8;color:#c53030; }
+  </style>
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content" style="padding-bottom:5rem;">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">
+          {{ '✏️ Modifier' if training else '🎓 Nouvelle' }} formation
+        </h1>
+        <p class="page-subtitle">
+          {{ training.title[:50] if training else 'Créer un nouveau programme de formation' }}
+        </p>
+      </div>
+      <a href="{{ url_for('admin.trainings_list') }}" class="btn btn-outline">
+        ← Retour à la liste
+      </a>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('admin.training_edit', tid=training.id) if training
+                   else url_for('admin.training_create') }}"
+          enctype="multipart/form-data"
+          id="training-form">
+
+      <input type="hidden" name="csrf_token"       value="{{ csrf_token() }}" />
+      <input type="hidden" name="description"      id="desc-hidden" />
+      <input type="hidden" name="objectives"       id="obj-hidden" />
+      <input type="hidden" name="prerequisites"    id="prereq-hidden" />
+      <input type="hidden" name="trainer_bio"      id="bio-hidden" />
+
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:1.5rem;align-items:start;">
+
+        <!-- ── COLONNE PRINCIPALE ───────────────────────────── -->
+        <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+          <!-- Informations générales -->
+          <div class="form-card">
+            <h3>📋 Informations générales</h3>
+
+            <div class="form-group">
+              <label class="form-label">
+                Titre de la formation <span class="required">*</span>
+              </label>
+              <input type="text" name="title" class="form-input"
+                     placeholder="Titre complet de la formation"
+                     value="{{ training.title if training else '' }}"
+                     required maxlength="255" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Résumé court</label>
+              <textarea name="excerpt" class="form-textarea" rows="2"
+                        placeholder="Description courte (max 300 caractères)"
+                        maxlength="300">{{ training.excerpt or '' if training else '' }}</textarea>
+            </div>
+
+            <div class="grid-3">
+              <!-- Catégorie -->
+              <div class="form-group">
+                <label class="form-label">Catégorie</label>
+                <select name="category" class="form-select">
+                  {% for val, label in [
+                    ('technique',       'Technique'),
+                    ('management',      'Management'),
+                    ('recherche',       'Recherche'),
+                    ('entrepreneuriat', 'Entrepreneuriat'),
+                  ] %}
+                    <option value="{{ val }}"
+                      {{ 'selected' if training and training.category == val else '' }}>
+                      {{ label }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <!-- Domaine -->
+              <div class="form-group">
+                <label class="form-label">Domaine</label>
+                <select name="domain" class="form-select">
+                  <option value="">-- Choisir --</option>
+                  {% for d in ['Énergie solaire','Éolien','Biomasse',
+                               'Efficacité énergétique','Environnement',
+                               'Eau','IA & Énergie','Gestion de projet','Autre'] %}
+                    <option value="{{ d }}"
+                      {{ 'selected' if training and training.domain == d else '' }}>
+                      {{ d }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <!-- Format -->
+              <div class="form-group">
+                <label class="form-label">Format</label>
+                <select name="format" class="form-select">
+                  {% for val, label in [
+                    ('presentiel','🏫 Présentiel'),
+                    ('enligne',   '💻 En ligne'),
+                    ('hybride',   '🔀 Hybride'),
+                  ] %}
+                    <option value="{{ val }}"
+                      {{ 'selected' if training and training.format == val else '' }}>
+                      {{ label }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <!-- Niveau avec sélecteur visuel -->
+            <div class="form-group">
+              <label class="form-label">Niveau</label>
+              <input type="hidden" name="level" id="level-hidden"
+                     value="{{ training.level if training else 'intermediaire' }}" />
+              <div class="level-selector">
+                {% for val, label, color in [
+                  ('debutant',      '🟢 Débutant',      'debutant'),
+                  ('intermediaire', '🟡 Intermédiaire',  'intermediaire'),
+                  ('avance',        '🟠 Avancé',         'avance'),
+                  ('expert',        '🔴 Expert',          'expert'),
+                ] %}
+                  <button type="button"
+                          class="level-btn {{ 'selected-' ~ color
+                            if (training and training.level == val)
+                            or (not training and val == 'intermediaire') else '' }}"
+                          data-level="{{ val }}"
+                          onclick="selectLevel('{{ val }}','{{ color }}')">
+                    {{ label }}
+                  </button>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Durée</label>
+                <input type="text" name="duration" class="form-input"
+                       placeholder="Ex: 3 jours, 40 heures…"
+                       value="{{ training.duration or '' if training else '' }}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Langue</label>
+                <select name="language" class="form-select">
+                  {% for lang in ['Français','Anglais','Français & Anglais'] %}
+                    <option value="{{ lang }}"
+                      {{ 'selected' if training and training.language == lang
+                         else 'selected' if not training and lang == 'Français' else '' }}>
+                      {{ lang }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Description complète -->
+          <div class="form-card">
+            <h3>📝 Programme / Description complète</h3>
+            <div id="quill-desc">
+              {{ training.description|safe if training and training.description else '' }}
+            </div>
+          </div>
+
+          <!-- Objectifs pédagogiques -->
+          <div class="form-card">
+            <h3>🎯 Objectifs pédagogiques</h3>
+            <div id="quill-obj">
+              {{ training.objectives|safe if training and training.objectives else '' }}
+            </div>
+            <small class="form-hint" style="margin-top:0.5rem;display:block;">
+              Ex: "À l'issue de cette formation, le participant sera capable de…"
+            </small>
+          </div>
+
+          <!-- Prérequis -->
+          <div class="form-card">
+            <h3>📚 Prérequis</h3>
+            <div id="quill-prereq">
+              {{ training.prerequisites|safe if training and training.prerequisites else '' }}
+            </div>
+          </div>
+
+          <!-- Formateur -->
+          <div class="form-card">
+            <h3>👨‍🏫 Formateur</h3>
+            <div class="form-group">
+              <label class="form-label">Nom du formateur</label>
+              <input type="text" name="trainer_name" class="form-input"
+                     placeholder="Dr. Jean Mbarga"
+                     value="{{ training.trainer_name or '' if training else '' }}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Biographie du formateur</label>
+              <div id="quill-bio">
+                {{ training.trainer_bio|safe if training and training.trainer_bio else '' }}
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ── SIDEBAR OPTIONS ──────────────────────────────── -->
+        <div style="display:flex;flex-direction:column;gap:1.25rem;
+                    position:sticky;top:calc(var(--topbar-h) + 1.5rem);">
+
+          <!-- Publication -->
+          <div class="form-card" style="padding:1.25rem;">
+            <h3 style="margin-bottom:1rem;">⚙️ Publication</h3>
+
+            <div class="toggle-row">
+              <input type="checkbox" name="is_published" id="is-published"
+                     class="toggle"
+                     {{ 'checked' if (training and training.is_published)
+                        or not training else '' }} />
+              <label for="is-published">🌐 Visible publiquement</label>
+            </div>
+
+            <div class="toggle-row">
+              <input type="checkbox" name="is_featured" id="is-featured"
+                     class="toggle"
+                     {{ 'checked' if training and training.is_featured else '' }} />
+              <label for="is-featured">⭐ Mis en avant</label>
+            </div>
+
+            <div class="toggle-row">
+              <input type="checkbox" name="is_certified" id="is-certified"
+                     class="toggle"
+                     {{ 'checked' if training and training.is_certified else '' }} />
+              <label for="is-certified">🏆 Formation certifiante</label>
+            </div>
+
+            <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid #e0e0e0;">
+              <button type="submit" class="btn btn-primary"
+                      style="width:100%;justify-content:center;"
+                      onclick="prepareSubmit()">
+                💾 {{ 'Mettre à jour' if training else 'Créer la formation' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Tarification -->
+          <div class="form-card" style="padding:1.25rem;">
+            <h3 style="margin-bottom:1rem;">💰 Tarification</h3>
+
+            <div class="toggle-row">
+              <input type="checkbox" name="is_free" id="is-free"
+                     class="toggle"
+                     {{ 'checked' if training and training.is_free else '' }}
+                     onchange="togglePriceField(this.checked)" />
+              <label for="is-free">🆓 Formation gratuite</label>
+            </div>
+
+            <div id="price-field"
+                 style="{{ 'display:none' if training and training.is_free else '' }}">
+              <div class="form-group" style="margin-top:0.75rem;">
+                <label class="form-label">Tarif</label>
+                <input type="text" name="price" class="form-input"
+                       placeholder="Ex: 50 000 FCFA"
+                       value="{{ training.price or '' if training else '' }}" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Session & Inscription -->
+          <div class="form-card" style="padding:1.25rem;">
+            <h3 style="margin-bottom:1rem;">📅 Prochaine session</h3>
+
+            <div class="form-group">
+              <label class="form-label">Date de la prochaine session</label>
+              <input type="date" name="next_session" class="form-input"
+                     value="{{ training.next_session.strftime('%Y-%m-%d')
+                             if training and training.next_session else '' }}" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Lien d'inscription</label>
+              <input type="url" name="registration_url" class="form-input"
+                     placeholder="https://forms.google.com/…"
+                     value="{{ training.registration_url or '' if training else '' }}" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Capacité maximale</label>
+              <input type="number" name="max_participants" class="form-input"
+                     placeholder="Illimité si vide" min="1"
+                     value="{{ training.max_participants or '' if training else '' }}" />
+            </div>
+          </div>
+
+          <!-- Image & Brochure -->
+          <div class="form-card" style="padding:1.25rem;">
+            <h3 style="margin-bottom:1rem;">📁 Médias</h3>
+
+            {% if training and training.image %}
+              <div style="margin-bottom:0.75rem;">
+                <img src="{{ url_for('static', filename='images/uploads/' ~ training.image) }}"
+                     alt="Image actuelle"
+                     style="width:100%;height:100px;object-fit:cover;border-radius:6px;" />
+              </div>
+            {% endif %}
+
+            <div class="form-group">
+              <label class="form-label">Image</label>
+              <input type="file" name="image" class="form-input"
+                     accept=".jpg,.jpeg,.png,.webp"
+                     style="padding:0.4rem;"
+                     onchange="previewImg(this,'img-prev')" />
+              <div id="img-prev" class="img-preview-wrap"
+                   style="display:none;margin-top:0.5rem;">📷</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Brochure PDF</label>
+              {% if training and training.brochure %}
+                <div style="font-size:11px;color:#22a362;margin-bottom:0.4rem;">
+                  📄 {{ training.brochure }}
+                </div>
+              {% endif %}
+              <input type="file" name="brochure" class="form-input"
+                     accept=".pdf" style="padding:0.4rem;" />
+            </div>
+          </div>
+
+          <!-- Voir en ligne -->
+          {% if training and training.is_published %}
+            <a href="{{ url_for('public.training_detail', slug=training.slug) }}"
+               target="_blank" class="btn btn-blue"
+               style="width:100%;justify-content:center;">
+              👁 Voir en ligne
+            </a>
+          {% endif %}
+
+          <!-- Supprimer -->
+          {% if training %}
+            <form method="POST"
+                  action="{{ url_for('admin.training_delete', tid=training.id) }}"
+                  onsubmit="return confirm('Supprimer cette formation ?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-outline"
+                      style="width:100%;justify-content:center;
+                             color:#e53e3e;border-color:#e53e3e;">
+                🗑 Supprimer
+              </button>
+            </form>
+          {% endif %}
+
+        </div>
+      </div>
+    </form>
+
+  </div>
+
+  <!-- Actions sticky -->
+  <div class="sticky-actions">
+    <a href="{{ url_for('admin.trainings_list') }}" class="btn btn-outline">Annuler</a>
+    <button type="button" onclick="prepareSubmit()" class="btn btn-primary">
+      💾 {{ 'Mettre à jour' if training else 'Créer la formation' }}
+    </button>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+<script>
+/* ── Éditeurs Quill ─────────────────────────────────────── */
+const toolbar = [
+  [{ header: [2, 3, false] }],
+  ['bold', 'italic', 'underline'],
+  [{ list: 'ordered' }, { list: 'bullet' }],
+  ['link', 'blockquote'], ['clean']
+];
+
+const quillDesc   = new Quill('#quill-desc',   { theme:'snow', modules:{toolbar}, placeholder:'Programme détaillé…' });
+const quillObj    = new Quill('#quill-obj',    { theme:'snow', modules:{toolbar}, placeholder:'Objectifs pédagogiques…' });
+const quillPrereq = new Quill('#quill-prereq', { theme:'snow', modules:{toolbar}, placeholder:'Connaissances requises…' });
+const quillBio    = new Quill('#quill-bio',    { theme:'snow', modules:{toolbar}, placeholder:'Biographie du formateur…' });
+
+/* ── Préparation soumission ─────────────────────────────── */
+function prepareSubmit() {
+  document.getElementById('desc-hidden').value   = quillDesc.root.innerHTML;
+  document.getElementById('obj-hidden').value    = quillObj.root.innerHTML;
+  document.getElementById('prereq-hidden').value = quillPrereq.root.innerHTML;
+  document.getElementById('bio-hidden').value    = quillBio.root.innerHTML;
+  document.getElementById('training-form').submit();
+}
+
+document.getElementById('training-form').addEventListener('submit', () => {
+  document.getElementById('desc-hidden').value   = quillDesc.root.innerHTML;
+  document.getElementById('obj-hidden').value    = quillObj.root.innerHTML;
+  document.getElementById('prereq-hidden').value = quillPrereq.root.innerHTML;
+  document.getElementById('bio-hidden').value    = quillBio.root.innerHTML;
+});
+
+/* ── Sélecteur de niveau ────────────────────────────────── */
+function selectLevel(val, color) {
+  document.getElementById('level-hidden').value = val;
+  document.querySelectorAll('.level-btn').forEach(btn => {
+    btn.className = 'level-btn';
+    if (btn.dataset.level === val) {
+      btn.classList.add('selected-' + color);
+    }
+  });
+}
+
+/* ── Toggle tarif ───────────────────────────────────────── */
+function togglePriceField(isFree) {
+  document.getElementById('price-field').style.display = isFree ? 'none' : 'block';
+}
+
+/* ── Prévisualisation image ─────────────────────────────── */
+function previewImg(input, previewId) {
+  const preview = document.getElementById(previewId);
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.innerHTML = `<img src="${e.target.result}" alt="Aperçu"
+        style="width:100%;height:100%;object-fit:cover;border-radius:4px;" />`;
+      preview.style.display = 'flex';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+/* ── Init au chargement ─────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  const isFree = document.getElementById('is-free');
+  if (isFree) togglePriceField(isFree.checked);
+});
+</script>
+
+</body>
+</html>

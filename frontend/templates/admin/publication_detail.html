@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ pub.title[:50] }} — Admin ACRITEE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+  <style>
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem 2rem;
+    }
+    .info-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    .info-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #888;
+    }
+    .info-value {
+      font-size: 0.875rem;
+      color: #1c1c1c;
+      font-weight: 500;
+    }
+    .abstract-box {
+      background: #f8f9fa;
+      border-left: 3px solid #22a362;
+      border-radius: 0 8px 8px 0;
+      padding: 1.25rem 1.5rem;
+      font-size: 0.9rem;
+      line-height: 1.85;
+      color: #333;
+    }
+    .keyword-chip {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      background: #d4f5e5;
+      color: #155c38;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin: 2px;
+    }
+    .status-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .timeline-step {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+    .timeline-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .timeline-dot.done    { background: #22a362; color: white; }
+    .timeline-dot.current { background: #1a78be; color: white; box-shadow: 0 0 0 4px #d0eaf8; }
+    .timeline-dot.pending { background: #e0e0e0; color: #888; }
+    .timeline-dot.rejected { background: #e53e3e; color: white; }
+    .timeline-line {
+      width: 2px; height: 28px;
+      background: #e0e0e0;
+      margin-left: 13px;
+    }
+    .timeline-line.done { background: #22a362; }
+    .timeline-content {
+      padding-bottom: 1.25rem;
+    }
+    .timeline-title {
+      font-size: 0.875rem; font-weight: 700; color: #0e3d63;
+    }
+    .timeline-sub {
+      font-size: 0.75rem; color: #888; margin-top: 2px;
+    }
+    /* Modale */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      padding: 1rem;
+    }
+    .modal-box {
+      background: white; border-radius: 12px;
+      width: 100%; max-width: 520px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: modal-in 0.25s ease;
+    }
+    @keyframes modal-in {
+      from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .modal-header h3 { font-size: 1.1rem; color: #0e3d63; }
+    .modal-close {
+      background: none; border: none; font-size: 22px;
+      color: #888; cursor: pointer; line-height: 1;
+    }
+    .modal-close:hover { color: #e53e3e; }
+    .modal-body { padding: 1.5rem; }
+  </style>
+</head>
+<body>
+
+{% include 'admin/_sidebar.html' %}
+
+<div class="admin-main">
+  {% include 'admin/_topbar.html' %}
+
+  <div class="admin-content">
+
+    <!-- En-tête -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">📄 Évaluation de soumission</h1>
+        <p class="page-subtitle">Examinez et traitez cette soumission scientifique</p>
+      </div>
+      <a href="{{ url_for('admin.publications_list') }}" class="btn btn-outline">
+        ← Retour à la liste
+      </a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start;">
+
+      <!-- ── CONTENU PRINCIPAL ─────────────────────────────── -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+        <!-- Titre et métadonnées -->
+        <div class="form-card">
+          <div style="display:flex;justify-content:space-between;
+                      align-items:flex-start;gap:1rem;flex-wrap:wrap;
+                      margin-bottom:1.25rem;">
+            <div style="flex:1;">
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                <span class="badge badge-{{
+                  'green' if pub.pub_type == 'article'
+                  else 'blue' if pub.pub_type == 'conference'
+                  else 'gold' }}">
+                  {{ pub.type_label }}
+                </span>
+                {% if pub.domain %}
+                  <span class="badge badge-gray">{{ pub.domain }}</span>
+                {% endif %}
+                {% if pub.event %}
+                  <span class="badge badge-blue">🎪 {{ pub.event.title[:30] }}</span>
+                {% endif %}
+                <span class="badge badge-{{
+                  'gold'  if pub.status == 'submitted'
+                  else 'blue'  if pub.status == 'in_review'
+                  else 'green' if pub.status in ('accepted','published')
+                  else 'red' }}">
+                  {{ pub.status_label }}
+                </span>
+              </div>
+              <h2 style="font-size:1.3rem;color:#0e3d63;line-height:1.35;">
+                {{ pub.title }}
+              </h2>
+            </div>
+            {% if pub.doi %}
+              <div style="background:#d0eaf8;padding:0.4rem 0.75rem;
+                          border-radius:6px;font-family:monospace;
+                          font-size:0.8rem;color:#0e3d63;font-weight:700;
+                          white-space:nowrap;">
+                {{ pub.doi }}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Infos bibliographiques -->
+          <div class="info-grid">
+            <div class="info-row">
+              <span class="info-label">Auteur(s)</span>
+              <span class="info-value">{{ pub.authors }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Institution</span>
+              <span class="info-value">{{ pub.institution or 'Non précisée' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Email de contact</span>
+              <span class="info-value">
+                <a href="mailto:{{ pub.submitter_email }}"
+                   style="color:#1a78be;">
+                  {{ pub.submitter_email or '—' }}
+                </a>
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Année</span>
+              <span class="info-value">{{ pub.year }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Date de soumission</span>
+              <span class="info-value">
+                {{ pub.submitted_at.strftime('%d %B %Y à %H:%M') if pub.submitted_at
+                   else pub.created_at.strftime('%d %B %Y') }}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Taille PDF</span>
+              <span class="info-value">{{ pub.pdf_size_readable or '—' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Résumé -->
+        <div class="form-card">
+          <h3>📝 Résumé (Abstract)</h3>
+          <div class="abstract-box">
+            {{ pub.abstract }}
+          </div>
+        </div>
+
+        <!-- Mots-clés -->
+        {% if pub.keywords_list %}
+          <div class="form-card" style="padding:1.25rem 1.5rem;">
+            <h3 style="margin-bottom:0.75rem;">🏷 Mots-clés</h3>
+            <div>
+              {% for kw in pub.keywords_list %}
+                <span class="keyword-chip">{{ kw }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Fichier PDF -->
+        <div class="form-card">
+          <h3>📂 Fichier soumis</h3>
+          {% if pub.pdf_file %}
+            <div style="display:flex;align-items:center;gap:1rem;
+                        padding:1rem;background:#f8f9fa;border-radius:8px;">
+              <div style="width:52px;height:52px;background:#fde8e8;
+                          border-radius:8px;display:flex;align-items:center;
+                          justify-content:center;font-size:24px;flex-shrink:0;">
+                📄
+              </div>
+              <div style="flex:1;">
+                <div style="font-weight:700;color:#1c1c1c;margin-bottom:2px;">
+                  {{ pub.pdf_file }}
+                </div>
+                <div style="font-size:0.78rem;color:#888;">
+                  {{ pub.pdf_size_readable or 'Taille inconnue' }}
+                  {% if pub.submitted_at %}
+                    · Soumis le {{ pub.submitted_at.strftime('%d/%m/%Y') }}
+                  {% endif %}
+                </div>
+              </div>
+              <a href="{{ url_for('public.download_pdf', pub_id=pub.id) }}"
+                 class="btn btn-primary btn-sm" target="_blank">
+                📥 Télécharger PDF
+              </a>
+            </div>
+          {% else %}
+            <div style="padding:1.5rem;text-align:center;color:#888;
+                        background:#f8f9fa;border-radius:8px;">
+              <div style="font-size:2rem;margin-bottom:0.5rem;">📭</div>
+              <p style="font-size:0.875rem;">Aucun fichier PDF soumis.</p>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Commentaire de révision (si présent) -->
+        {% if pub.review_comment %}
+          <div class="form-card" style="border-left:3px solid
+            {{ '#22a362' if pub.status in ('accepted','published')
+               else '#e53e3e' if pub.status == 'rejected'
+               else '#1a78be' }};">
+            <h3>💬 Commentaire du comité</h3>
+            <div style="background:#f8f9fa;border-radius:8px;
+                        padding:1rem 1.25rem;font-size:0.875rem;
+                        line-height:1.8;color:#333;margin-top:0.75rem;">
+              {{ pub.review_comment }}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Statistiques (si publié) -->
+        {% if pub.status == 'published' %}
+          <div class="form-card">
+            <h3>📊 Statistiques</h3>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;
+                        margin-top:0.75rem;">
+              {% for label, val, color in [
+                ('Consultations', pub.views or 0, '#1a78be'),
+                ('Téléchargements', pub.downloads or 0, '#22a362'),
+                ('Année', pub.year, '#e8b84b'),
+              ] %}
+                <div style="text-align:center;padding:1rem;background:#f8f9fa;
+                            border-radius:8px;border-top:3px solid {{ color }};">
+                  <div style="font-family:'Playfair Display',serif;font-size:1.75rem;
+                              font-weight:700;color:#0e3d63;">{{ val }}</div>
+                  <div style="font-size:0.72rem;color:#888;text-transform:uppercase;
+                              letter-spacing:0.06em;margin-top:2px;">{{ label }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+      </div>
+
+      <!-- ── SIDEBAR ACTIONS ───────────────────────────────── -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;
+                  position:sticky;top:calc(var(--topbar-h) + 1.5rem);">
+
+        <!-- Actions rapides -->
+        <div class="form-card" style="padding:1.25rem;">
+          <h3 style="margin-bottom:1rem;">⚡ Actions</h3>
+
+          {% if pub.status in ('submitted', 'in_review') %}
+            <div style="display:flex;flex-direction:column;gap:0.6rem;">
+              <button onclick="document.getElementById('modal-accept').style.display='flex'"
+                      class="btn btn-primary" style="width:100%;justify-content:center;">
+                ✅ Valider la publication
+              </button>
+              <button onclick="document.getElementById('modal-reject').style.display='flex'"
+                      class="btn btn-danger" style="width:100%;justify-content:center;">
+                ❌ Rejeter la soumission
+              </button>
+            </div>
+          {% endif %}
+
+          {% if pub.status == 'accepted' %}
+            <form method="POST"
+                  action="{{ url_for('admin.publication_publish', pub_id=pub.id) }}"
+                  onsubmit="return confirm('Publier et rendre visible publiquement ?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-blue"
+                      style="width:100%;justify-content:center;">
+                🌐 Publier (rendre public)
+              </button>
+            </form>
+          {% endif %}
+
+          {% if pub.status == 'published' %}
+            <div style="display:flex;flex-direction:column;gap:0.6rem;">
+              <a href="{{ url_for('public.publication_detail', pub_id=pub.id) }}"
+                 target="_blank" class="btn btn-blue"
+                 style="width:100%;justify-content:center;">
+                👁 Voir en ligne
+              </a>
+              <a href="{{ url_for('public.export_bibtex', pub_id=pub.id) }}"
+                 class="btn btn-outline" style="width:100%;justify-content:center;">
+                📋 Export BibTeX
+              </a>
+            </div>
+          {% endif %}
+
+          <div style="margin-top:0.75rem;padding-top:0.75rem;
+                      border-top:1px solid #e0e0e0;">
+            <form method="POST"
+                  action="{{ url_for('admin.publication_delete', pub_id=pub.id) }}"
+                  onsubmit="return confirm('Supprimer définitivement cette publication ? Cette action est irréversible.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-outline"
+                      style="width:100%;justify-content:center;
+                             color:#e53e3e;border-color:#e53e3e;">
+                🗑 Supprimer
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Timeline statut -->
+        <div class="form-card" style="padding:1.25rem;">
+          <h3 style="margin-bottom:1.25rem;">🔄 Progression</h3>
+          <div class="status-timeline">
+            {% set steps = [
+              ('submitted',  '📤', 'Soumis',      pub.submitted_at),
+              ('in_review',  '🔍', 'En révision', None),
+              ('accepted',   '✅', 'Accepté',     pub.accepted_at),
+              ('published',  '🌐', 'Publié',      pub.published_at),
+            ] %}
+            {% set status_order = ['submitted','in_review','accepted','published','rejected'] %}
+            {% set current_idx = status_order.index(pub.status) if pub.status in status_order else 0 %}
+
+            {% if pub.status == 'rejected' %}
+              <!-- Cas rejeté -->
+              {% for step in steps[:2] %}
+                <div class="timeline-step">
+                  <div style="display:flex;flex-direction:column;align-items:center;">
+                    <div class="timeline-dot done">{{ step[1] }}</div>
+                    {% if not loop.last %}<div class="timeline-line done"></div>{% endif %}
+                  </div>
+                  <div class="timeline-content">
+                    <div class="timeline-title">{{ step[2] }}</div>
+                    {% if step[3] %}
+                      <div class="timeline-sub">{{ step[3].strftime('%d/%m/%Y') }}</div>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+              <div class="timeline-step">
+                <div style="display:flex;flex-direction:column;align-items:center;">
+                  <div class="timeline-dot rejected">❌</div>
+                </div>
+                <div class="timeline-content">
+                  <div class="timeline-title" style="color:#e53e3e;">Rejeté</div>
+                  <div class="timeline-sub">{{ pub.updated_at.strftime('%d/%m/%Y') }}</div>
+                </div>
+              </div>
+            {% else %}
+              {% for step in steps %}
+                {% set step_idx = status_order.index(step[0]) %}
+                <div class="timeline-step">
+                  <div style="display:flex;flex-direction:column;align-items:center;">
+                    <div class="timeline-dot
+                      {{ 'done' if step_idx < current_idx
+                         else 'current' if step_idx == current_idx
+                         else 'pending' }}">
+                      {{ step[1] if step_idx <= current_idx else '○' }}
+                    </div>
+                    {% if not loop.last %}
+                      <div class="timeline-line {{ 'done' if step_idx < current_idx else '' }}"></div>
+                    {% endif %}
+                  </div>
+                  <div class="timeline-content">
+                    <div class="timeline-title"
+                         style="{{ 'color:#888;' if step_idx > current_idx else '' }}">
+                      {{ step[2] }}
+                    </div>
+                    {% if step[3] %}
+                      <div class="timeline-sub">{{ step[3].strftime('%d/%m/%Y') }}</div>
+                    {% elif step_idx == current_idx %}
+                      <div class="timeline-sub" style="color:#1a78be;">En cours…</div>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Citation APA -->
+        <div class="form-card" style="padding:1.25rem;">
+          <h3 style="margin-bottom:0.75rem;">📖 Citation APA</h3>
+          <div style="background:#f8f9fa;border-radius:6px;padding:0.75rem;
+                      font-size:0.78rem;line-height:1.7;color:#333;
+                      font-style:italic;margin-bottom:0.75rem;">
+            {{ pub.to_apa() }}
+          </div>
+          <button onclick="copyText(this, '{{ pub.to_apa()|replace("'","\\'")|replace('\n',' ') }}')"
+                  class="btn btn-outline btn-sm" style="width:100%;">
+            📋 Copier la citation
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODALE ACCEPTER
+     ══════════════════════════════════════ -->
+<div id="modal-accept" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>✅ Valider la publication</h3>
+      <button onclick="document.getElementById('modal-accept').style.display='none'"
+              class="modal-close">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:#555;font-size:0.875rem;margin-bottom:1rem;">
+        Vous allez accepter :
+        <strong>{{ pub.title[:60] }}</strong>
+      </p>
+      <form method="POST" action="{{ url_for('admin.publication_accept', pub_id=pub.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label">Commentaire pour l'auteur (optionnel)</label>
+          <textarea name="comment" class="form-textarea" rows="3"
+                    placeholder="Félicitations, votre article a été accepté pour publication…"></textarea>
+        </div>
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+          <button type="button"
+                  onclick="document.getElementById('modal-accept').style.display='none'"
+                  class="btn btn-outline">Annuler</button>
+          <button type="submit" class="btn btn-primary">✅ Confirmer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODALE REJETER
+     ══════════════════════════════════════ -->
+<div id="modal-reject" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>❌ Rejeter la soumission</h3>
+      <button onclick="document.getElementById('modal-reject').style.display='none'"
+              class="modal-close">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:#555;font-size:0.875rem;margin-bottom:1rem;">
+        Vous allez rejeter :
+        <strong>{{ pub.title[:60] }}</strong>
+      </p>
+      <form method="POST" action="{{ url_for('admin.publication_reject', pub_id=pub.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label">
+            Motif du rejet <span class="required">*</span>
+          </label>
+          <textarea name="comment" class="form-textarea" rows="4"
+                    placeholder="Décrivez les raisons du rejet et les améliorations suggérées…"
+                    required></textarea>
+          <small class="form-hint">Ce commentaire sera visible par l'auteur.</small>
+        </div>
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+          <button type="button"
+                  onclick="document.getElementById('modal-reject').style.display='none'"
+                  class="btn btn-outline">Annuler</button>
+          <button type="submit" class="btn btn-danger">❌ Confirmer le rejet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* Fermer modales */
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) overlay.style.display = 'none';
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+    }
+  });
+
+  /* Copier texte */
+  function copyText(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = '✅ Copié !';
+      setTimeout(() => btn.textContent = orig, 2000);
+    });
+  }
+</script>
+
+</body>
+</html>

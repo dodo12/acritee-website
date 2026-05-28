@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block title %}Projets de recherche — ACRITEE{% endblock %}
+{% block meta_desc %}Découvrez les projets de recherche et d'innovation d'ACRITEE en énergie renouvelable, environnement et technologies durables au Cameroun.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <span>Projets de recherche</span>
+    </div>
+    <h1>Projets de recherche</h1>
+    <p>Nos axes d'innovation pour une Afrique centrale plus durable et autonome en énergie.</p>
+  </div>
+</section>
+
+
+<!-- ── CONTENU PRINCIPAL ────────────────────────────────────── -->
+<section class="section">
+  <div class="container">
+
+    <!-- Barre de recherche + filtres -->
+    <div style="display:flex;gap:1rem;align-items:flex-start;
+                flex-wrap:wrap;margin-bottom:2rem;">
+
+      <!-- Recherche -->
+      <div style="flex:1;min-width:220px;position:relative;">
+        <input type="text"
+               id="search-input"
+               placeholder="🔍 Rechercher un projet…"
+               class="form-input"
+               style="padding-left:1rem;" />
+      </div>
+
+      <!-- Filtre domaine -->
+      <form method="GET" action="{{ url_for('public.projects') }}"
+            style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <button type="submit" name="domaine" value="all"
+                class="filter-btn {{ 'active' if active_domain == 'all' else '' }}">
+          Tous
+        </button>
+        {% for domain in domains %}
+          <button type="submit" name="domaine" value="{{ domain }}"
+                  class="filter-btn {{ 'active' if active_domain == domain else '' }}">
+            {{ domain }}
+          </button>
+        {% endfor %}
+        {% if not domains %}
+          {% for d in ['Énergie solaire','Éolien','Biomasse','Environnement','Eau','IA & Énergie'] %}
+            <button type="submit" name="domaine" value="{{ d }}"
+                    class="filter-btn {{ 'active' if active_domain == d else '' }}">
+              {{ d }}
+            </button>
+          {% endfor %}
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- Grille de projets -->
+    <div id="search-target">
+      {% if projects %}
+        <div class="projects-grid">
+          {% for project in projects %}
+            <article class="project-card"
+                     data-search="{{ project.title }} {{ project.domain }} {{ project.tags_raw }}"
+                     data-category="{{ project.domain }}"
+                     data-aos="fade-up"
+                     data-aos-delay="{{ loop.index0 % 3 * 100 }}">
+
+              <!-- Image / icône -->
+              <div class="project-card-img">
+                {% if project.image %}
+                  <img src="{{ url_for('static', filename='images/uploads/' ~ project.image) }}"
+                       alt="{{ project.title }}" loading="lazy" />
+                {% else %}
+                  <span>{{ project.icon or '🔬' }}</span>
+                {% endif %}
+                <!-- Badge statut -->
+                <div style="position:absolute;top:0.75rem;right:0.75rem;">
+                  <span class="badge {{ 'badge-green' if project.is_active else 'badge-gray' }}">
+                    {{ project.status_label }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Corps -->
+              <div class="project-card-body">
+                {% if project.domain %}
+                  <div style="margin-bottom:0.5rem;">
+                    <span class="badge badge-blue" style="font-size:10px;">
+                      {{ project.domain }}
+                    </span>
+                  </div>
+                {% endif %}
+
+                <h3>{{ project.title }}</h3>
+                <p>{{ project.excerpt or project.description[:120] ~ '…' }}</p>
+
+                <!-- Tags -->
+                <div style="margin:0.75rem 0;">
+                  {% for tag in project.tags_list[:3] %}
+                    <span class="project-tag">{{ tag }}</span>
+                  {% endfor %}
+                </div>
+
+                <!-- Durée -->
+                {% if project.duration_label %}
+                  <div style="font-size:var(--text-xs);color:rgba(255,255,255,0.4);
+                              margin-bottom:0.75rem;">
+                    📅 {{ project.duration_label }}
+                  </div>
+                {% endif %}
+
+                <!-- Équipe -->
+                {% if project.team_members %}
+                  <div style="font-size:var(--text-xs);color:rgba(255,255,255,0.4);
+                              margin-bottom:0.75rem;">
+                    👥 {{ project.team_members[:60] }}{% if project.team_members|length > 60 %}…{% endif %}
+                  </div>
+                {% endif %}
+
+                <a href="{{ url_for('public.project_detail', slug=project.slug) }}"
+                   class="btn btn-outline btn-sm" style="margin-top:0.5rem;">
+                  Voir le projet →
+                </a>
+              </div>
+
+            </article>
+          {% endfor %}
+        </div>
+
+      {% else %}
+        <!-- État vide — données de démo -->
+        <div class="projects-grid">
+          {% for demo in [
+            ('☀️','Systèmes photovoltaïques ruraux','Électrification de villages enclavés via des mini-réseaux solaires dimensionnés selon les besoins locaux.','Énergie solaire',['Solaire','Rural','Électrification'],'active'),
+            ('💧','Traitement des eaux par énergie solaire','Pompage et désinfection UV alimentés par panneaux photovoltaïques pour l\'accès à l\'eau potable.','Eau',['Eau potable','Solaire','Santé'],'active'),
+            ('🌬️','Cartographie éolienne du Cameroun','Atlas national du potentiel éolien par SIG pour identifier les zones propices aux turbines.','Éolien',['Éolien','SIG','Atlas'],'active'),
+            ('🌿','Valorisation de la biomasse locale','Étude et prototypage de générateurs à biomasse adaptés aux résidus agricoles camerounais.','Biomasse',['Biomasse','Bioénergie','Agriculture'],'completed'),
+            ('🤖','IA pour la prévision solaire','Modèles d\'apprentissage automatique pour prédire la production photovoltaïque en climat tropical.','IA & Énergie',['IA','Machine Learning','PV'],'active'),
+            ('🏭','Efficacité énergétique industrielle','Audit et optimisation de la consommation énergétique des PME camerounaises.','Efficacité',['Audit','Industrie','Économies'],'active'),
+          ] %}
+            <article class="project-card"
+                     data-search="{{ demo[1] }} {{ demo[3] }}"
+                     data-aos="fade-up"
+                     data-aos-delay="{{ loop.index0 % 3 * 100 }}">
+              <div class="project-card-img">
+                <span>{{ demo[0] }}</span>
+                <div style="position:absolute;top:0.75rem;right:0.75rem;">
+                  <span class="badge {{ 'badge-green' if demo[5] == 'active' else 'badge-gray' }}">
+                    {{ 'En cours' if demo[5] == 'active' else 'Terminé' }}
+                  </span>
+                </div>
+              </div>
+              <div class="project-card-body">
+                <div style="margin-bottom:0.5rem;">
+                  <span class="badge badge-blue" style="font-size:10px;">{{ demo[3] }}</span>
+                </div>
+                <h3>{{ demo[1] }}</h3>
+                <p>{{ demo[2] }}</p>
+                <div style="margin:0.75rem 0;">
+                  {% for tag in demo[4] %}
+                    <span class="project-tag">{{ tag }}</span>
+                  {% endfor %}
+                </div>
+                <a href="{{ url_for('public.projects') }}" class="btn btn-outline btn-sm"
+                   style="margin-top:0.5rem;">
+                  Voir le projet →
+                </a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Message si aucun résultat après recherche -->
+    <div id="no-results"
+         style="display:none;text-align:center;padding:3rem;color:var(--neutral-500);">
+      <div style="font-size:3rem;margin-bottom:1rem;">🔍</div>
+      <p>Aucun projet ne correspond à votre recherche.</p>
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination and pagination.pages > 1 %}
+      <div class="pagination">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('public.projects', page=pagination.prev_num, domaine=active_domain) }}"
+             class="page-btn">‹</a>
+        {% endif %}
+
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+          {% if p %}
+            <a href="{{ url_for('public.projects', page=p, domaine=active_domain) }}"
+               class="page-btn {{ 'active' if p == pagination.page else '' }}">
+              {{ p }}
+            </a>
+          {% else %}
+            <span class="page-btn" style="pointer-events:none;opacity:0.4;">…</span>
+          {% endif %}
+        {% endfor %}
+
+        {% if pagination.has_next %}
+          <a href="{{ url_for('public.projects', page=pagination.next_num, domaine=active_domain) }}"
+             class="page-btn">›</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+
+<!-- ── CTA Soumission ───────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Vous avez un projet de recherche ?</h2>
+    <p>Rejoignez ACRITEE et bénéficiez de notre réseau, nos équipements et notre expertise.</p>
+    <div class="cta-actions">
+      <a href="{{ url_for('public.contact') }}?sujet=projet" class="btn btn-primary btn-lg">
+        📩 Nous soumettre votre projet
+      </a>
+      <a href="{{ url_for('public.submit_paper') }}" class="btn btn-secondary btn-lg">
+        📄 Soumettre une publication
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Recherche dynamique locale */
+  const searchInput = document.getElementById('search-input');
+  const items       = document.querySelectorAll('#search-target .project-card');
+  const noResults   = document.getElementById('no-results');
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      const q = this.value.toLowerCase().trim();
+      let visible = 0;
+      items.forEach(item => {
+        const text = (item.dataset.search || '').toLowerCase();
+        const show = !q || text.includes(q);
+        item.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      noResults.style.display = (visible === 0 && q) ? 'block' : 'none';
+    });
+  }
+</script>
+{% endblock %}

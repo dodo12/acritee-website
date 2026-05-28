@@ -1,0 +1,640 @@
+{% extends "base.html" %}
+
+{% block title %}ACRITEE — Recherche & Innovation en Énergie et Environnement au Cameroun{% endblock %}
+{% block meta_desc %}ACRITEE valorise la recherche scientifique, les formations et l'innovation technologique dans les domaines de l'énergie renouvelable et de l'environnement au Cameroun.{% endblock %}
+
+{% block content %}
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 1 : HERO
+     ════════════════════════════════════════════════════════ -->
+<section class="hero" aria-label="Présentation principale ACRITEE">
+  <div class="hero-bg"></div>
+  <div class="hero-dots" aria-hidden="true"></div>
+  <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+  <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+
+  <div class="container">
+    <div class="hero-content">
+
+      <div class="hero-pretitle">
+        <span>🌿</span>
+        Recherche · Innovation · Impact
+      </div>
+
+      <h1>
+        L'<em>énergie durable</em><br>
+        au service de<br>
+        l'Afrique
+      </h1>
+
+      <p class="hero-desc">
+        ACRITEE rassemble chercheurs, ingénieurs et étudiants autour de projets
+        innovants en énergie renouvelable et protection de l'environnement,
+        ancrés dans la réalité camerounaise.
+      </p>
+
+      <div class="hero-actions">
+        <a href="{{ url_for('public.projects') }}" class="btn btn-primary btn-lg">
+          🔬 Nos projets
+        </a>
+        <a href="{{ url_for('public.trainings') }}" class="btn btn-secondary btn-lg">
+          📚 Nos formations
+        </a>
+      </div>
+
+      <div class="hero-stats">
+        <div>
+          <div class="hero-stat-value" data-count="{{ stats.projects }}">{{ stats.projects }}</div>
+          <div class="hero-stat-label">Projets actifs</div>
+        </div>
+        <div>
+          <div class="hero-stat-value" data-count="{{ stats.publications }}">{{ stats.publications }}</div>
+          <div class="hero-stat-label">Publications</div>
+        </div>
+        <div>
+          <div class="hero-stat-value" data-count="{{ stats.members }}">{{ stats.members }}</div>
+          <div class="hero-stat-label">Membres</div>
+        </div>
+        <div>
+          <div class="hero-stat-value" data-count="{{ stats.partners }}">{{ stats.partners }}</div>
+          <div class="hero-stat-label">Partenaires</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="hero-scroll" aria-hidden="true">
+    <div class="scroll-mouse"></div>
+    <span>Défiler</span>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 2 : MISSIONS
+     ════════════════════════════════════════════════════════ -->
+<section class="section" id="missions" aria-labelledby="missions-title">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="missions-title">Nos missions</h2>
+      <p>Trois piliers fondateurs guident l'action d'ACRITEE au quotidien</p>
+    </div>
+
+    <div class="missions-grid">
+
+      <div class="mission-card" data-aos="fade-up" data-aos-delay="0">
+        <div class="mission-icon icon-green">🔬</div>
+        <h3>Recherche scientifique</h3>
+        <p>
+          Conduire et valoriser des travaux de recherche appliquée dans les
+          domaines de l'énergie solaire, éolienne, biomasse et du traitement
+          des eaux, adaptés aux réalités africaines.
+        </p>
+      </div>
+
+      <div class="mission-card" data-aos="fade-up" data-aos-delay="100">
+        <div class="mission-icon icon-blue">🎓</div>
+        <h3>Formation & capacitation</h3>
+        <p>
+          Renforcer les compétences des professionnels, étudiants et techniciens
+          par des formations certifiantes, des séminaires et des ateliers
+          pratiques de haut niveau.
+        </p>
+      </div>
+
+      <div class="mission-card" data-aos="fade-up" data-aos-delay="200">
+        <div class="mission-icon icon-gold">🤝</div>
+        <h3>Innovation & partenariats</h3>
+        <p>
+          Favoriser les collaborations entre universités, entreprises et
+          institutions publiques pour transformer les résultats de recherche
+          en solutions concrètes et déployables.
+        </p>
+      </div>
+
+      <div class="mission-card" data-aos="fade-up" data-aos-delay="100">
+        <div class="mission-icon icon-green">🌍</div>
+        <h3>Impact environnemental</h3>
+        <p>
+          Promouvoir les technologies propres et les pratiques responsables
+          pour réduire l'empreinte carbone et préserver l'écosystème
+          camerounais et africain.
+        </p>
+      </div>
+
+      <div class="mission-card" data-aos="fade-up" data-aos-delay="200">
+        <div class="mission-icon icon-blue">📰</div>
+        <h3>Diffusion du savoir</h3>
+        <p>
+          Publier des articles scientifiques, organiser des conférences et
+          constituer une bibliothèque numérique ouverte pour démocratiser
+          l'accès à la connaissance.
+        </p>
+      </div>
+
+      <div class="mission-card" data-aos="fade-up" data-aos-delay="300">
+        <div class="mission-icon icon-gold">⚡</div>
+        <h3>Accès à l'énergie</h3>
+        <p>
+          Développer des solutions d'accès à l'électricité pour les populations
+          rurales et périurbaines via des mini-réseaux solaires et des kits
+          photovoltaïques adaptés.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 3 : APERÇU À PROPOS
+     ════════════════════════════════════════════════════════ -->
+<section class="section section--gray" id="a-propos" aria-labelledby="about-title">
+  <div class="container">
+    <div class="about-preview">
+
+      <!-- Image / visuel -->
+      <div class="about-image-wrap" data-aos="fade-right">
+        {% if about_image %}
+          <img src="{{ url_for('static', filename='images/uploads/' ~ about_image) }}"
+               alt="Équipe ACRITEE au travail" loading="lazy" />
+        {% else %}
+          <!-- Visuel de remplacement si aucune image uploadée -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:1rem;color:rgba(255,255,255,0.5);">
+            <span style="font-size:80px;">⚡</span>
+            <span style="font-size:14px;letter-spacing:0.1em;text-transform:uppercase;">ACRITEE</span>
+          </div>
+        {% endif %}
+        <div class="about-image-badge">Fondée en 2018 · Yaoundé, Cameroun</div>
+      </div>
+
+      <!-- Texte -->
+      <div class="about-text" data-aos="fade-left">
+        <span class="badge badge-green" style="margin-bottom:1rem;">À propos d'ACRITEE</span>
+        <h2 id="about-title">
+          Une association camerounaise<br>
+          au cœur de la transition énergétique
+        </h2>
+        <p class="lead">
+          Depuis sa création, ACRITEE fédère une communauté pluridisciplinaire
+          d'experts, d'ingénieurs et d'étudiants passionnés par les défis
+          énergétiques et environnementaux du continent africain.
+        </p>
+        <p>
+          Notre approche combine rigueur scientifique et pragmatisme africain :
+          des projets conçus pour être réplicables, maintenables et accessibles,
+          en tenant compte des réalités locales en termes de ressources,
+          d'infrastructure et de compétences disponibles.
+        </p>
+
+        <div class="about-values">
+          <div class="value-item">
+            <div class="value-icon">🏆</div>
+            <div class="value-text">
+              <strong>Excellence</strong>
+              <span>Rigueur scientifique</span>
+            </div>
+          </div>
+          <div class="value-item">
+            <div class="value-icon">🌱</div>
+            <div class="value-text">
+              <strong>Durabilité</strong>
+              <span>Impact à long terme</span>
+            </div>
+          </div>
+          <div class="value-item">
+            <div class="value-icon">🤝</div>
+            <div class="value-text">
+              <strong>Collaboration</strong>
+              <span>Synergies locales & internationales</span>
+            </div>
+          </div>
+          <div class="value-item">
+            <div class="value-icon">💡</div>
+            <div class="value-text">
+              <strong>Innovation</strong>
+              <span>Solutions créatives adaptées</span>
+            </div>
+          </div>
+        </div>
+
+        <a href="{{ url_for('public.about') }}" class="btn btn-primary">
+          En savoir plus →
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 4 : PROJETS PHARES
+     ════════════════════════════════════════════════════════ -->
+<section class="section section--dark" id="projets" aria-labelledby="projects-title">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="projects-title">Projets en cours</h2>
+      <p>Nos axes de recherche prioritaires pour la période 2024–2026</p>
+    </div>
+
+    <div class="projects-grid">
+      {% if featured_projects %}
+        {% for project in featured_projects %}
+          <article class="project-card" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+            <div class="project-card-img">
+              {% if project.image %}
+                <img src="{{ url_for('static', filename='images/uploads/' ~ project.image) }}"
+                     alt="{{ project.title }}" loading="lazy" />
+              {% else %}
+                <span>{{ project.icon or '🔬' }}</span>
+              {% endif %}
+            </div>
+            <div class="project-card-body">
+              <h3>{{ project.title }}</h3>
+              <p>{{ project.excerpt or project.description[:120] ~ '…' }}</p>
+              <div>
+                {% for tag in project.tags_list %}
+                  <span class="project-tag">{{ tag }}</span>
+                {% endfor %}
+              </div>
+              <a href="{{ url_for('public.project_detail', slug=project.slug) }}"
+                 class="btn btn-outline btn-sm" style="margin-top:1rem;">
+                Voir le projet →
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      {% else %}
+        <!-- Projets statiques de démonstration -->
+        <article class="project-card" data-aos="fade-up">
+          <div class="project-card-img"><span>☀️</span></div>
+          <div class="project-card-body">
+            <h3>Systèmes photovoltaïques ruraux</h3>
+            <p>Électrification de villages enclavés via des mini-réseaux solaires dimensionnés localement.</p>
+            <span class="project-tag">Énergie solaire</span>
+            <span class="project-tag">Électrification rurale</span>
+          </div>
+        </article>
+
+        <article class="project-card" data-aos="fade-up" data-aos-delay="100">
+          <div class="project-card-img"><span>💧</span></div>
+          <div class="project-card-body">
+            <h3>Traitement des eaux par énergie solaire</h3>
+            <p>Systèmes de désinfection UV et de pompage photovoltaïque pour l'eau potable.</p>
+            <span class="project-tag">Eau</span>
+            <span class="project-tag">Solaire</span>
+            <span class="project-tag">Santé</span>
+          </div>
+        </article>
+
+        <article class="project-card" data-aos="fade-up" data-aos-delay="200">
+          <div class="project-card-img"><span>🌬️</span></div>
+          <div class="project-card-body">
+            <h3>Cartographie du vent au Cameroun</h3>
+            <p>Atlas éolien national pour identifier les zones à fort potentiel pour l'énergie éolienne.</p>
+            <span class="project-tag">Éolien</span>
+            <span class="project-tag">SIG</span>
+            <span class="project-tag">Ressources</span>
+          </div>
+        </article>
+      {% endif %}
+    </div>
+
+    <div style="text-align:center;margin-top:3rem;">
+      <a href="{{ url_for('public.projects') }}" class="btn btn-secondary">
+        Voir tous les projets →
+      </a>
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 5 : ACTUALITÉS
+     ════════════════════════════════════════════════════════ -->
+<section class="section" id="actualites" aria-labelledby="news-title">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="news-title">Dernières actualités</h2>
+      <p>Restez informé des activités et découvertes de l'association</p>
+    </div>
+
+    <div class="news-grid">
+
+      <!-- Article principal mis en avant -->
+      <div class="news-featured" data-aos="fade-right">
+        {% if featured_article %}
+          {% if featured_article.image %}
+            <img src="{{ url_for('static', filename='images/uploads/' ~ featured_article.image) }}"
+                 alt="{{ featured_article.title }}" loading="lazy" />
+          {% endif %}
+          <div class="news-featured-content">
+            <span class="badge badge-green">{{ featured_article.category or 'Actualité' }}</span>
+            <h2>{{ featured_article.title }}</h2>
+            <p>{{ featured_article.excerpt or featured_article.content[:160] ~ '…' }}</p>
+            <div class="news-meta">
+              <span>📅 {{ featured_article.created_at.strftime('%d %b %Y') }}</span>
+              <span>✍ {{ featured_article.author or 'ACRITEE' }}</span>
+            </div>
+            <a href="{{ url_for('public.article', slug=featured_article.slug) }}"
+               class="btn btn-primary btn-sm" style="margin-top:1rem;">
+              Lire l'article →
+            </a>
+          </div>
+        {% else %}
+          <div class="news-featured-content">
+            <span class="badge badge-green">Recherche</span>
+            <h2>ACRITEE lance son programme de recherche 2025–2026</h2>
+            <p>Un plan ambitieux couvrant six axes prioritaires en énergie renouvelable et environnement.</p>
+            <div class="news-meta">
+              <span>📅 Janvier 2025</span>
+              <span>✍ ACRITEE</span>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Liste des actualités secondaires -->
+      <div class="news-list" data-aos="fade-left">
+        {% if recent_articles %}
+          {% for article in recent_articles[:4] %}
+            <a href="{{ url_for('public.article', slug=article.slug) }}" class="news-item">
+              {% if article.image %}
+                <img class="news-item-img"
+                     src="{{ url_for('static', filename='images/uploads/' ~ article.image) }}"
+                     alt="{{ article.title }}" loading="lazy" />
+              {% else %}
+                <div class="news-item-img" style="background:var(--neutral-100);display:flex;align-items:center;justify-content:center;font-size:28px;">
+                  {{ '📰' }}
+                </div>
+              {% endif %}
+              <div class="news-item-body">
+                <h4>{{ article.title }}</h4>
+                <div class="date">📅 {{ article.created_at.strftime('%d %b %Y') }}</div>
+              </div>
+            </a>
+          {% endfor %}
+        {% else %}
+          <!-- Données de démonstration -->
+          {% for item in [
+            ('Séminaire sur l\'efficacité énergétique — compte-rendu', 'Mars 2025'),
+            ('Nouveau partenariat avec l\'Université de Douala', 'Fév. 2025'),
+            ('Publication : Analyse du potentiel biomasse au Cameroun', 'Jan. 2025'),
+            ('Formation certifiante énergie solaire — 20 participants', 'Déc. 2024')
+          ] %}
+            <div class="news-item">
+              <div class="news-item-img" style="background:var(--neutral-100);display:flex;align-items:center;justify-content:center;font-size:28px;">📰</div>
+              <div class="news-item-body">
+                <h4>{{ item[0] }}</h4>
+                <div class="date">📅 {{ item[1] }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <a href="{{ url_for('public.news') }}" class="btn btn-outline" style="align-self:center;">
+          Toutes les actualités →
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 6 : PROCHAINS ÉVÉNEMENTS
+     ════════════════════════════════════════════════════════ -->
+<section class="section section--gray" id="evenements" aria-labelledby="events-title">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3rem;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h2 id="events-title" style="font-size:var(--text-3xl);color:var(--blue-800);">
+          Prochains événements
+        </h2>
+        <p style="color:var(--neutral-500);margin-top:0.5rem;">
+          Séminaires, colloques et ateliers à venir
+        </p>
+      </div>
+      <a href="{{ url_for('public.events') }}" class="btn btn-outline">
+        Calendrier complet →
+      </a>
+    </div>
+
+    <div class="events-list">
+      {% if upcoming_events %}
+        {% for event in upcoming_events[:3] %}
+          <article class="event-item" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+            <div class="event-date">
+              <span class="day">{{ event.date.strftime('%d') }}</span>
+              <span class="month">{{ event.date.strftime('%b') }}</span>
+            </div>
+            <div class="event-info">
+              <h3>{{ event.title }}</h3>
+              <p>{{ event.excerpt or event.description[:100] ~ '…' }}</p>
+              <div class="event-meta">
+                <span>📍 {{ event.location }}</span>
+                <span>🕐 {{ event.time or '09h00' }}</span>
+                <span class="badge badge-{{ 'blue' if event.type == 'colloque' else 'green' }}">
+                  {{ event.type|capitalize }}
+                </span>
+              </div>
+            </div>
+            <div style="flex-shrink:0;align-self:center;">
+              <a href="{{ url_for('public.event_detail', id=event.id) }}"
+                 class="btn btn-blue btn-sm">
+                Détails
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      {% else %}
+        <!-- Données de démonstration -->
+        {% for ev in [
+          ('15', 'Juin', 'Colloque International Énergie Renouvelable — CIER 2025', 'Yaoundé, Palais des Congrès', 'colloque'),
+          ('22', 'Juin', 'Atelier : Dimensionnement de systèmes solaires', 'Douala, École Polytechnique', 'formation'),
+          ('10', 'Juil', 'Séminaire : IA et optimisation énergétique', 'En ligne (Zoom)', 'séminaire')
+        ] %}
+          <article class="event-item" data-aos="fade-up">
+            <div class="event-date">
+              <span class="day">{{ ev[0] }}</span>
+              <span class="month">{{ ev[1] }}</span>
+            </div>
+            <div class="event-info">
+              <h3>{{ ev[2] }}</h3>
+              <p>Rejoignez experts et chercheurs pour cet événement majeur du secteur.</p>
+              <div class="event-meta">
+                <span>📍 {{ ev[3] }}</span>
+                <span>🕐 09h00</span>
+                <span class="badge badge-{{ 'blue' if ev[4] == 'colloque' else 'green' }}">{{ ev[4]|capitalize }}</span>
+              </div>
+            </div>
+            <div style="flex-shrink:0;align-self:center;">
+              <a href="{{ url_for('public.events') }}" class="btn btn-blue btn-sm">Détails</a>
+            </div>
+          </article>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 7 : PUBLICATIONS RÉCENTES
+     ════════════════════════════════════════════════════════ -->
+<section class="section" id="publications" aria-labelledby="pub-title">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="pub-title">Publications scientifiques</h2>
+      <p>Articles récemment acceptés et validés par notre comité scientifique</p>
+    </div>
+
+    <div class="grid-3" style="gap:1.5rem;">
+      {% if recent_publications %}
+        {% for pub in recent_publications[:3] %}
+          <article class="card" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+            <div class="card-body">
+              <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+                <span class="badge badge-{{ 'green' if pub.type == 'article' else 'blue' if pub.type == 'conference' else 'gold' }}">
+                  {{ pub.type|capitalize }}
+                </span>
+                <span class="badge badge-gray">{{ pub.domain or 'Énergie' }}</span>
+              </div>
+              <h3 style="font-size:var(--text-base);margin-bottom:0.5rem;">{{ pub.title }}</h3>
+              <p style="font-size:var(--text-xs);color:var(--neutral-400);margin-bottom:0.75rem;">
+                {{ pub.authors }} · {{ pub.year or pub.created_at.year }}
+              </p>
+              <p style="font-size:var(--text-sm);">{{ pub.abstract[:120] ~ '…' if pub.abstract else '' }}</p>
+            </div>
+            <div class="card-footer">
+              <a href="{{ url_for('public.publication_detail', id=pub.id) }}" class="btn btn-outline btn-sm">
+                👁 Consulter
+              </a>
+              {% if pub.pdf_file %}
+                <a href="{{ url_for('public.download_pdf', id=pub.id) }}"
+                   class="btn btn-primary btn-sm"
+                   aria-label="Télécharger le PDF de {{ pub.title }}">
+                  📥 PDF
+                </a>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      {% else %}
+        {% for pub in [
+          ('Optimisation des systèmes PV hybrides', 'Jean Mbarga, Paul Nkomo', 'Article', 'Énergie solaire'),
+          ('Modélisation des vents sahéliens par apprentissage automatique', 'Dr Astrid Fono', 'Conférence', 'IA & Énergie'),
+          ('Impact des centrales thermiques sur la qualité de l\'air à Douala', 'Équipe ACRITEE', 'Article', 'Environnement')
+        ] %}
+          <article class="card" data-aos="fade-up">
+            <div class="card-body">
+              <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+                <span class="badge badge-green">{{ pub[2] }}</span>
+                <span class="badge badge-gray">{{ pub[3] }}</span>
+              </div>
+              <h3 style="font-size:var(--text-base);margin-bottom:0.5rem;">{{ pub[0] }}</h3>
+              <p style="font-size:var(--text-xs);color:var(--neutral-400);margin-bottom:0.75rem;">{{ pub[1] }} · 2025</p>
+            </div>
+            <div class="card-footer">
+              <a href="{{ url_for('public.publications') }}" class="btn btn-outline btn-sm">👁 Consulter</a>
+              <a href="{{ url_for('public.publications') }}" class="btn btn-primary btn-sm">📥 PDF</a>
+            </div>
+          </article>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div style="text-align:center;margin-top:3rem;">
+      <a href="{{ url_for('public.publications') }}" class="btn btn-blue">
+        Toutes les publications →
+      </a>
+      <a href="{{ url_for('public.submit_paper') }}" class="btn btn-outline" style="margin-left:1rem;">
+        ✍ Soumettre un article
+      </a>
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 8 : PARTENAIRES
+     ════════════════════════════════════════════════════════ -->
+<section class="section section--gray" id="partenaires" aria-labelledby="partners-title">
+  <div class="container">
+    <div class="section-header">
+      <h2 id="partners-title">Nos partenaires</h2>
+      <p>Universités, entreprises et organisations qui nous font confiance</p>
+    </div>
+
+    <div class="partners-strip" data-aos="fade-up">
+      {% if partners %}
+        {% for partner in partners %}
+          <a href="{{ partner.website or '#' }}" target="_blank" rel="noopener"
+             title="{{ partner.name }}" aria-label="{{ partner.name }}">
+            {% if partner.logo %}
+              <img class="partner-logo"
+                   src="{{ url_for('static', filename='images/uploads/' ~ partner.logo) }}"
+                   alt="Logo {{ partner.name }}" loading="lazy" />
+            {% else %}
+              <div class="partner-logo" style="display:flex;align-items:center;justify-content:center;
+                          width:140px;height:60px;background:var(--neutral-200);border-radius:8px;
+                          font-weight:700;color:var(--neutral-500);font-size:13px;text-align:center;padding:8px;">
+                {{ partner.name }}
+              </div>
+            {% endif %}
+          </a>
+        {% endfor %}
+      {% else %}
+        <!-- Logos fictifs (à remplacer par les vrais logos) -->
+        {% for p in ['Université de Yaoundé I', 'École Polytechnique', 'MINEE Cameroun', 'IRD France', 'GIZ Cameroun', 'UNDP'] %}
+          <div class="partner-logo" style="display:flex;align-items:center;justify-content:center;
+                      width:140px;height:60px;background:var(--neutral-200);border-radius:8px;
+                      font-weight:700;color:var(--neutral-500);font-size:11px;text-align:center;
+                      padding:8px;opacity:0.6;filter:grayscale(1);transition:all 0.25s;"
+               onmouseover="this.style.opacity='1';this.style.filter='none'"
+               onmouseout="this.style.opacity='0.6';this.style.filter='grayscale(1)'">
+            {{ p }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div style="text-align:center;margin-top:3rem;">
+      <a href="{{ url_for('public.partners') }}" class="btn btn-outline">
+        Devenir partenaire →
+      </a>
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     SECTION 9 : CALL TO ACTION
+     ════════════════════════════════════════════════════════ -->
+<section class="cta-section" aria-labelledby="cta-title">
+  <div class="container">
+    <h2 id="cta-title">Rejoignez la communauté ACRITEE</h2>
+    <p>
+      Chercheur, étudiant, ingénieur ou entrepreneur — vos compétences
+      peuvent contribuer à la transition énergétique africaine.
+    </p>
+    <div class="cta-actions">
+      <a href="{{ url_for('public.contact') }}?sujet=adhesion" class="btn btn-primary btn-lg">
+        🤝 Devenir membre
+      </a>
+      <a href="{{ url_for('public.trainings') }}" class="btn btn-secondary btn-lg">
+        📚 Nos formations
+      </a>
+      <a href="{{ url_for('public.submit_paper') }}" class="btn btn-secondary btn-lg">
+        📄 Soumettre un article
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

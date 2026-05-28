@@ -1,0 +1,500 @@
+{% extends "base.html" %}
+
+{% block title %}Soumettre un article scientifique — ACRITEE{% endblock %}
+{% block meta_desc %}Soumettez votre article scientifique à ACRITEE pour évaluation et publication dans nos actes de conférence ou nos publications officielles.{% endblock %}
+
+{% block content %}
+
+<!-- ── En-tête page ─────────────────────────────────────────── -->
+<section class="page-hero">
+  <div class="container page-hero-content">
+    <div class="breadcrumb">
+      <a href="{{ url_for('public.index') }}">Accueil</a>
+      <span>/</span>
+      <a href="{{ url_for('public.publications') }}">Publications</a>
+      <span>/</span>
+      <span>Soumettre un article</span>
+    </div>
+    <h1>Soumettre un article scientifique</h1>
+    <p>Partagez vos travaux avec la communauté scientifique ACRITEE.</p>
+  </div>
+</section>
+
+
+<section class="section">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:3rem;align-items:start;">
+
+      <!-- ── FORMULAIRE ────────────────────────────────────── -->
+      <div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=True) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'success' if category == 'success'
+                                         else 'error' if category == 'danger'
+                                         else 'info' }}"
+                   role="alert" style="margin-bottom:1.5rem;">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:2.5rem;box-shadow:var(--shadow-md);">
+
+          <h2 style="font-size:var(--text-2xl);color:var(--blue-800);
+                     margin-bottom:0.5rem;">
+            Formulaire de soumission
+          </h2>
+          <p style="color:var(--neutral-500);font-size:var(--text-sm);
+                    margin-bottom:2rem;">
+            Tous les champs marqués <span style="color:#e53e3e;">*</span>
+            sont obligatoires.
+          </p>
+
+          <form method="POST"
+                action="{{ url_for('public.submit_paper') }}"
+                enctype="multipart/form-data"
+                id="submit-form"
+                novalidate>
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <!-- ════ SECTION 1 : Informations auteur ═════════ -->
+            <div style="margin-bottom:2rem;">
+              <div style="display:flex;align-items:center;gap:0.75rem;
+                          padding-bottom:0.75rem;border-bottom:2px solid var(--green-100);
+                          margin-bottom:1.5rem;">
+                <span style="width:32px;height:32px;background:var(--green-500);
+                             color:white;border-radius:50%;display:flex;
+                             align-items:center;justify-content:center;
+                             font-weight:700;font-size:var(--text-sm);flex-shrink:0;">
+                  1
+                </span>
+                <h3 style="font-size:var(--text-lg);color:var(--blue-800);">
+                  Informations sur l'auteur
+                </h3>
+              </div>
+
+              <div class="grid-2" style="gap:1rem;">
+                <div class="form-group">
+                  <label class="form-label">
+                    Nom complet du/des auteur(s)
+                    <span class="required">*</span>
+                  </label>
+                  <input type="text" name="authors" class="form-input"
+                         placeholder="Ex: Jean Mbarga, Paul Nkomo"
+                         value="{{ form_data.get('authors', '') if form_data else '' }}"
+                         required />
+                  <small style="color:var(--neutral-400);font-size:11px;">
+                    Séparez les auteurs par des virgules
+                  </small>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">
+                    Email de contact <span class="required">*</span>
+                  </label>
+                  <input type="email" name="email" class="form-input"
+                         placeholder="auteur@institution.cm"
+                         value="{{ form_data.get('email', '') if form_data else '' }}"
+                         required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Institution / Affiliation</label>
+                <input type="text" name="institution" class="form-input"
+                       placeholder="Ex: Université de Yaoundé I, École Polytechnique…"
+                       value="{{ form_data.get('institution', '') if form_data else '' }}" />
+              </div>
+            </div>
+
+            <!-- ════ SECTION 2 : Article ══════════════════════ -->
+            <div style="margin-bottom:2rem;">
+              <div style="display:flex;align-items:center;gap:0.75rem;
+                          padding-bottom:0.75rem;border-bottom:2px solid var(--green-100);
+                          margin-bottom:1.5rem;">
+                <span style="width:32px;height:32px;background:var(--green-500);
+                             color:white;border-radius:50%;display:flex;
+                             align-items:center;justify-content:center;
+                             font-weight:700;font-size:var(--text-sm);flex-shrink:0;">
+                  2
+                </span>
+                <h3 style="font-size:var(--text-lg);color:var(--blue-800);">
+                  Informations sur l'article
+                </h3>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">
+                  Titre de l'article <span class="required">*</span>
+                </label>
+                <input type="text" name="title" class="form-input"
+                       placeholder="Titre complet et précis de votre article"
+                       value="{{ form_data.get('title', '') if form_data else '' }}"
+                       required
+                       oninput="updateCharCount(this, 'title-count', 255)" />
+                <div style="display:flex;justify-content:flex-end;">
+                  <small style="color:var(--neutral-400);font-size:11px;">
+                    <span id="title-count">0</span>/255 caractères
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">
+                  Résumé (Abstract) <span class="required">*</span>
+                </label>
+                <textarea name="abstract" class="form-textarea"
+                          rows="6"
+                          placeholder="Présentez votre problématique, méthodologie, résultats et conclusions (min. 100 caractères, max. 600)."
+                          required
+                          oninput="updateCharCount(this, 'abstract-count', 600)">{{ form_data.get('abstract', '') if form_data else '' }}</textarea>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <small style="color:var(--neutral-400);font-size:11px;">
+                    Minimum 100 caractères
+                  </small>
+                  <small style="color:var(--neutral-400);font-size:11px;">
+                    <span id="abstract-count">0</span>/600
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Mots-clés</label>
+                <input type="text" name="keywords" class="form-input"
+                       placeholder="Ex: énergie solaire, photovoltaïque, Cameroun, optimisation"
+                       value="{{ form_data.get('keywords', '') if form_data else '' }}" />
+                <small style="color:var(--neutral-400);font-size:11px;">
+                  Séparez les mots-clés par des virgules (max. 6)
+                </small>
+              </div>
+
+              <div class="grid-2" style="gap:1rem;">
+                <!-- Type de soumission -->
+                <div class="form-group">
+                  <label class="form-label">
+                    Type de soumission <span class="required">*</span>
+                  </label>
+                  <select name="pub_type" class="form-select" required>
+                    <option value="">-- Choisir --</option>
+                    {% for val, label in [
+                      ('article',    'Article complet'),
+                      ('conference', 'Communication orale'),
+                      ('poster',     'Poster'),
+                      ('rapport',    'Rapport technique'),
+                      ('these',      'Thèse / Mémoire'),
+                    ] %}
+                      <option value="{{ val }}"
+                        {{ 'selected' if form_data and form_data.get('pub_type') == val else '' }}>
+                        {{ label }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <!-- Domaine -->
+                <div class="form-group">
+                  <label class="form-label">Domaine scientifique</label>
+                  <select name="domain" class="form-select">
+                    <option value="">-- Choisir --</option>
+                    {% for d in ['Énergie solaire','Éolien','Biomasse','Hydroélectricité',
+                                 'Efficacité énergétique','Environnement','Qualité de l\'air',
+                                 'Eau et assainissement','IA & Énergie','Autre'] %}
+                      <option value="{{ d }}"
+                        {{ 'selected' if form_data and form_data.get('domain') == d else '' }}>
+                        {{ d }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Événement lié -->
+              {% if open_events %}
+                <div class="form-group">
+                  <label class="form-label">
+                    Associer à une conférence / colloque (optionnel)
+                  </label>
+                  <select name="event_id" class="form-select">
+                    <option value="">-- Aucun événement --</option>
+                    {% for evt in open_events %}
+                      <option value="{{ evt.id }}"
+                        {{ 'selected' if form_data and form_data.get('event_id')|int == evt.id else '' }}>
+                        {{ evt.title }} — {{ evt.date.strftime('%d/%m/%Y') }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              {% endif %}
+
+            </div>
+
+            <!-- ════ SECTION 3 : Fichier PDF ══════════════════ -->
+            <div style="margin-bottom:2rem;">
+              <div style="display:flex;align-items:center;gap:0.75rem;
+                          padding-bottom:0.75rem;border-bottom:2px solid var(--green-100);
+                          margin-bottom:1.5rem;">
+                <span style="width:32px;height:32px;background:var(--green-500);
+                             color:white;border-radius:50%;display:flex;
+                             align-items:center;justify-content:center;
+                             font-weight:700;font-size:var(--text-sm);flex-shrink:0;">
+                  3
+                </span>
+                <h3 style="font-size:var(--text-lg);color:var(--blue-800);">
+                  Fichier PDF de l'article
+                </h3>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">
+                  Fichier PDF <span class="required">*</span>
+                </label>
+
+                <!-- Zone de drop -->
+                <div id="drop-zone"
+                     style="border:2px dashed var(--neutral-200);border-radius:var(--radius-md);
+                            padding:2rem;text-align:center;cursor:pointer;
+                            transition:all var(--transition);background:var(--neutral-100);"
+                     onclick="document.getElementById('pdf_file').click()"
+                     ondragover="event.preventDefault();this.style.borderColor='var(--green-500)';this.style.background='var(--green-100)'"
+                     ondragleave="this.style.borderColor='var(--neutral-200)';this.style.background='var(--neutral-100)'"
+                     ondrop="handleDrop(event)">
+                  <div style="font-size:36px;margin-bottom:0.75rem;">📄</div>
+                  <p style="color:var(--neutral-500);font-size:var(--text-sm);">
+                    <strong style="color:var(--green-600);">Cliquez pour choisir</strong>
+                    ou glissez-déposez votre PDF ici
+                  </p>
+                  <p style="color:var(--neutral-400);font-size:11px;margin-top:0.5rem;">
+                    Format PDF uniquement — Taille max : 16 Mo
+                  </p>
+                  <div id="file-preview"
+                       style="display:none;margin-top:1rem;padding:0.5rem 1rem;
+                              background:var(--green-100);border-radius:var(--radius-sm);
+                              color:var(--green-700);font-size:var(--text-sm);font-weight:600;">
+                  </div>
+                </div>
+
+                <input type="file" id="pdf_file" name="pdf_file"
+                       accept=".pdf" required
+                       style="display:none;"
+                       onchange="showFilePreview(this)" />
+                <small style="color:var(--neutral-400);font-size:11px;display:block;margin-top:0.5rem;">
+                  ⚠️ Assurez-vous que votre PDF est anonymisé si vous soumettez en double aveugle.
+                </small>
+              </div>
+            </div>
+
+            <!-- ════ SECTION 4 : Déclaration ══════════════════ -->
+            <div style="background:var(--neutral-100);border-radius:var(--radius-md);
+                        padding:1.25rem;margin-bottom:2rem;">
+              <h4 style="font-size:var(--text-sm);font-weight:700;
+                          color:var(--blue-800);margin-bottom:0.75rem;">
+                📋 Déclaration de l'auteur
+              </h4>
+              {% for decl in [
+                ('decl_original',  'Je certifie que cet article est original et n\'a pas été publié ailleurs.'),
+                ('decl_rights',    'Je certifie détenir les droits sur ce contenu ou avoir obtenu les autorisations nécessaires.'),
+                ('decl_review',    'J\'accepte que mon article soit soumis à une évaluation par les pairs.'),
+                ('decl_contact',   'J\'accepte d\'être contacté(e) à l\'adresse email fournie pour le suivi de ma soumission.'),
+              ] %}
+                <label style="display:flex;align-items:flex-start;gap:0.6rem;
+                              margin-bottom:0.6rem;cursor:pointer;font-size:var(--text-sm);
+                              color:var(--neutral-700);">
+                  <input type="checkbox" name="{{ decl[0] }}" required
+                         style="margin-top:2px;accent-color:var(--green-500);flex-shrink:0;" />
+                  {{ decl[1] }}
+                </label>
+              {% endfor %}
+            </div>
+
+            <!-- Bouton de soumission -->
+            <button type="submit" class="btn btn-primary btn-lg"
+                    style="width:100%;" id="submit-btn">
+              📤 Soumettre mon article
+            </button>
+
+          </form>
+        </div>
+      </div>
+
+      <!-- ── SIDEBAR INFO ──────────────────────────────────── -->
+      <div style="position:sticky;top:90px;">
+
+        <!-- Workflow -->
+        <div style="background:white;border-radius:var(--radius-lg);
+                    padding:1.75rem;box-shadow:var(--shadow-md);margin-bottom:1.5rem;">
+          <h3 style="font-size:var(--text-lg);color:var(--blue-800);margin-bottom:1.25rem;">
+            🔄 Processus de soumission
+          </h3>
+          {% for step in [
+            ('1', '📤', 'Soumission', 'Vous remplissez ce formulaire et uploadez votre PDF.'),
+            ('2', '📬', 'Réception', 'Confirmation automatique par email dans les 24h.'),
+            ('3', '🔍', 'Évaluation', 'Lecture par le comité scientifique (7-14 jours).'),
+            ('4', '✅', 'Décision', 'Acceptation, demande de révision ou rejet motivé.'),
+            ('5', '🌐', 'Publication', 'Mise en ligne avec DOI interne ACRITEE.'),
+          ] %}
+            <div style="display:flex;gap:0.75rem;margin-bottom:1rem;">
+              <div style="width:28px;height:28px;background:var(--green-500);
+                          color:white;border-radius:50%;display:flex;align-items:center;
+                          justify-content:center;font-size:11px;font-weight:700;
+                          flex-shrink:0;">
+                {{ step[0] }}
+              </div>
+              <div>
+                <div style="font-weight:700;font-size:var(--text-sm);
+                             color:var(--blue-800);margin-bottom:2px;">
+                  {{ step[1] }} {{ step[2] }}
+                </div>
+                <div style="font-size:var(--text-xs);color:var(--neutral-500);
+                             line-height:1.5;">
+                  {{ step[3] }}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Conseils -->
+        <div style="background:var(--green-900);border-radius:var(--radius-lg);
+                    padding:1.75rem;color:white;">
+          <h3 style="font-size:var(--text-base);color:var(--green-300);
+                     margin-bottom:1rem;">
+            💡 Conseils pour une bonne soumission
+          </h3>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:0.6rem;">
+            {% for conseil in [
+              'Rédigez un titre clair et précis',
+              'L\'abstract doit résumer objectifs, méthode et résultats',
+              'Vérifiez l\'orthographe avant de soumettre',
+              'Le PDF doit être sous 16 Mo',
+              'Respectez le format APA pour les références',
+              'Incluez vos affiliations complètes',
+            ] %}
+              <li style="display:flex;gap:0.5rem;font-size:var(--text-xs);
+                          color:rgba(255,255,255,0.75);align-items:flex-start;">
+                <span style="color:var(--green-400);flex-shrink:0;">✓</span>
+                {{ conseil }}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Contact -->
+        <div style="margin-top:1.5rem;padding:1rem;background:var(--neutral-100);
+                    border-radius:var(--radius-md);font-size:var(--text-sm);
+                    color:var(--neutral-500);text-align:center;">
+          Une question ?
+          <a href="{{ url_for('public.contact') }}"
+             style="color:var(--green-600);font-weight:600;">
+            Contactez-nous
+          </a>
+          ou via
+          <a href="https://wa.me/237600000000"
+             style="color:var(--green-600);font-weight:600;"
+             target="_blank" rel="noopener">
+            WhatsApp
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* ── Compteur de caractères ───────────────────────────────── */
+  function updateCharCount(el, countId, max) {
+    const count = el.value.length;
+    const span  = document.getElementById(countId);
+    if (!span) return;
+    span.textContent = count;
+    span.style.color = count > max * 0.9 ? '#e53e3e' : '#888';
+  }
+
+  /* ── Initialise les compteurs au chargement ──────────────── */
+  document.addEventListener('DOMContentLoaded', () => {
+    const title    = document.querySelector('[name="title"]');
+    const abstract = document.querySelector('[name="abstract"]');
+    if (title)    updateCharCount(title,    'title-count',    255);
+    if (abstract) updateCharCount(abstract, 'abstract-count', 600);
+  });
+
+  /* ── Aperçu du fichier sélectionné ──────────────────────── */
+  function showFilePreview(input) {
+    const preview  = document.getElementById('file-preview');
+    const dropZone = document.getElementById('drop-zone');
+    if (input.files && input.files[0]) {
+      const file    = input.files[0];
+      const sizeMo  = (file.size / (1024 * 1024)).toFixed(2);
+      preview.style.display = 'block';
+      preview.textContent   = `✅ ${file.name} (${sizeMo} Mo)`;
+      dropZone.style.borderColor = 'var(--green-500)';
+      dropZone.style.background  = 'var(--green-100)';
+
+      if (file.size > 16 * 1024 * 1024) {
+        preview.textContent   = `❌ Fichier trop volumineux : ${sizeMo} Mo (max 16 Mo)`;
+        preview.style.background = '#fde8e8';
+        preview.style.color      = '#c53030';
+        document.getElementById('submit-btn').disabled = true;
+      } else if (!file.name.endsWith('.pdf')) {
+        preview.textContent   = '❌ Seuls les fichiers PDF sont acceptés.';
+        preview.style.background = '#fde8e8';
+        preview.style.color      = '#c53030';
+        document.getElementById('submit-btn').disabled = true;
+      } else {
+        document.getElementById('submit-btn').disabled = false;
+        preview.style.background = 'var(--green-100)';
+        preview.style.color      = 'var(--green-700)';
+      }
+    }
+  }
+
+  /* ── Glisser-déposer ─────────────────────────────────────── */
+  function handleDrop(event) {
+    event.preventDefault();
+    const dropZone = document.getElementById('drop-zone');
+    dropZone.style.borderColor = 'var(--neutral-200)';
+    dropZone.style.background  = 'var(--neutral-100)';
+
+    const files = event.dataTransfer.files;
+    if (files.length > 0) {
+      const input   = document.getElementById('pdf_file');
+      const dt      = new DataTransfer();
+      dt.items.add(files[0]);
+      input.files   = dt.files;
+      showFilePreview(input);
+    }
+  }
+
+  /* ── Validation avant soumission ─────────────────────────── */
+  document.getElementById('submit-form').addEventListener('submit', function(e) {
+    const btn      = document.getElementById('submit-btn');
+    const abstract = document.querySelector('[name="abstract"]').value;
+    const pdfFile  = document.getElementById('pdf_file').files[0];
+
+    if (abstract.length < 100) {
+      e.preventDefault();
+      alert('⚠️ Le résumé doit contenir au moins 100 caractères.');
+      return;
+    }
+    if (!pdfFile) {
+      e.preventDefault();
+      alert('⚠️ Veuillez sélectionner un fichier PDF.');
+      return;
+    }
+
+    /* Feedback visuel pendant l'upload */
+    btn.innerHTML  = '⏳ Envoi en cours… Merci de patienter';
+    btn.disabled   = true;
+    btn.style.opacity = '0.75';
+  });
+</script>
+{% endblock %}

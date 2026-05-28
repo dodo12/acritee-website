@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Admin ACRITEE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Variables ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green:      #22a362;
+      --green-dark: #155c38;
+      --blue:       #1a78be;
+      --blue-dark:  #0e3d63;
+      --gold:       #e8b84b;
+      --red:        #e53e3e;
+      --sidebar-w:  240px;
+      --topbar-h:   64px;
+      --neutral-100:#f4f4f4;
+      --neutral-200:#e0e0e0;
+      --neutral-500:#666;
+      --neutral-800:#1c1c1c;
+      --shadow:     0 2px 12px rgba(0,0,0,0.08);
+      --radius:     10px;
+    }
+
+    body {
+      font-family: 'Source Sans 3', sans-serif;
+      background: #f0f2f5;
+      color: var(--neutral-800);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    a { text-decoration: none; color: inherit; }
+
+    /* ── SIDEBAR ───────────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--blue-dark);
+      min-height: 100vh;
+      position: fixed;
+      top: 0; left: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      transition: transform 0.3s;
+    }
+
+    .sidebar-logo {
+      padding: 1.5rem 1.25rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .sidebar-logo .icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--green), var(--blue));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .sidebar-logo .name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: white;
+      line-height: 1.1;
+    }
+    .sidebar-logo .sub {
+      font-size: 10px;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-nav { flex: 1; padding: 1rem 0; overflow-y: auto; }
+
+    .nav-section {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      padding: 1rem 1.25rem 0.4rem;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 1.25rem;
+      color: rgba(255,255,255,0.65);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+    }
+    .nav-item:hover {
+      background: rgba(255,255,255,0.07);
+      color: white;
+    }
+    .nav-item.active {
+      background: rgba(34,163,98,0.15);
+      color: var(--green);
+      border-left-color: var(--green);
+    }
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    /* Badge notification */
+    .nav-badge {
+      margin-left: auto;
+      background: var(--red);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 20px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .nav-badge.gold { background: var(--gold); color: #333; }
+
+    .sidebar-footer {
+      padding: 1rem 1.25rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-user {
+      display: flex; align-items: center; gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .user-avatar {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--green), var(--blue));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    .user-name  { font-size: 0.85rem; color: white; font-weight: 600; }
+    .user-role  { font-size: 0.7rem;  color: rgba(255,255,255,0.4); }
+    .btn-logout {
+      display: flex; align-items: center; gap: 0.5rem;
+      width: 100%; padding: 0.5rem 0.75rem;
+      background: rgba(229,62,62,0.15);
+      border: 1px solid rgba(229,62,62,0.3);
+      color: #fc8181; border-radius: 6px;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-logout:hover { background: rgba(229,62,62,0.25); color: #feb2b2; }
+
+    /* ── TOPBAR ────────────────────────────────────────────── */
+    .topbar {
+      position: fixed;
+      top: 0; left: var(--sidebar-w); right: 0;
+      height: var(--topbar-h);
+      background: white;
+      border-bottom: 1px solid var(--neutral-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      z-index: 99;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 1rem; }
+
+    .topbar-btn {
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-green  { background: var(--green); color: white; }
+    .btn-green:hover  { background: var(--green-dark); }
+    .btn-outline-site {
+      background: transparent;
+      border: 1px solid var(--neutral-200);
+      color: var(--neutral-500);
+    }
+    .btn-outline-site:hover { border-color: var(--green); color: var(--green); }
+
+    /* ── MAIN CONTENT ──────────────────────────────────────── */
+    .main {
+      margin-left: var(--sidebar-w);
+      margin-top: var(--topbar-h);
+      flex: 1;
+      padding: 2rem 1.5rem;
+      min-height: calc(100vh - var(--topbar-h));
+    }
+
+    /* ── FLASH MESSAGES ────────────────────────────────────── */
+    .flash-msg {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .flash-success { background: #d4f5e5; color: #155c38; border: 1px solid #22a362; }
+    .flash-danger  { background: #fde8e8; color: #c53030; border: 1px solid #fc8181; }
+    .flash-info    { background: #d0eaf8; color: #0e3d63; border: 1px solid #1a78be; }
+
+    /* ── STATS CARDS ───────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    @media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 600px)  { .stats-grid { grid-template-columns: 1fr; } }
+
+    .stat-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: transform 0.2s;
+      border-left: 4px solid transparent;
+    }
+    .stat-card:hover { transform: translateY(-3px); }
+    .stat-card.green  { border-left-color: var(--green); }
+    .stat-card.blue   { border-left-color: var(--blue); }
+    .stat-card.gold   { border-left-color: var(--gold); }
+    .stat-card.red    { border-left-color: var(--red); }
+
+    .stat-icon {
+      width: 50px; height: 50px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .stat-icon.green { background: #d4f5e5; }
+    .stat-icon.blue  { background: #d0eaf8; }
+    .stat-icon.gold  { background: #fef3d0; }
+    .stat-icon.red   { background: #fde8e8; }
+
+    .stat-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--neutral-500);
+      margin-top: 2px;
+    }
+    .stat-sub {
+      font-size: 0.75rem;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .stat-sub.warn { color: var(--red); }
+    .stat-sub.ok   { color: var(--green); }
+
+    /* ── SECTIONS ──────────────────────────────────────────── */
+    .section-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 900px) { .section-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--neutral-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-header h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+    }
+    .panel-link {
+      font-size: 0.8rem;
+      color: var(--green);
+      font-weight: 600;
+    }
+    .panel-link:hover { text-decoration: underline; }
+
+    /* Table */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--neutral-500);
+      padding: 0.6rem 1.25rem;
+      background: #fafafa;
+      border-bottom: 1px solid var(--neutral-200);
+    }
+    .data-table td {
+      padding: 0.75rem 1.25rem;
+      font-size: 0.875rem;
+      border-bottom: 1px solid #f5f5f5;
+      vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: #fafafa; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .badge-green  { background: #d4f5e5; color: #155c38; }
+    .badge-blue   { background: #d0eaf8; color: #0e3d63; }
+    .badge-gold   { background: #fef3d0; color: #a07c10; }
+    .badge-red    { background: #fde8e8; color: #c53030; }
+    .badge-gray   { background: #f0f0f0; color: #555; }
+
+    /* Actions rapides */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      padding: 1.25rem;
+    }
+    .quick-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 1rem 0.5rem;
+      border-radius: 8px;
+      background: var(--neutral-100);
+      border: 1px solid var(--neutral-200);
+      color: var(--blue-dark);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quick-btn .qi { font-size: 22px; }
+    .quick-btn:hover {
+      background: var(--green);
+      color: white;
+      border-color: var(--green);
+      transform: translateY(-2px);
+    }
+
+    /* Pub stats bar */
+    .pub-stat-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid #f5f5f5;
+      font-size: 0.875rem;
+    }
+    .pub-stat-row:last-child { border-bottom: none; }
+    .pub-stat-label { flex: 1; color: var(--neutral-500); }
+    .pub-stat-bar-wrap {
+      flex: 2;
+      background: var(--neutral-100);
+      border-radius: 20px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .pub-stat-bar {
+      height: 100%;
+      border-radius: 20px;
+      transition: width 1s ease;
+    }
+    .pub-stat-count { width: 30px; text-align: right; font-weight: 700; color: var(--blue-dark); }
+
+    /* Vide */
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: var(--neutral-500);
+      font-size: 0.875rem;
+    }
+    .empty-state .emoji { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+
+    /* Responsive sidebar */
+    .sidebar-toggle {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--blue-dark);
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main, .topbar { margin-left: 0; left: 0; }
+      .sidebar-toggle { display: block; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ════════════════════════════════════════════════════════════
+     SIDEBAR
+     ════════════════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+
+  <!-- Logo -->
+  <div class="sidebar-logo">
+    <div class="icon">⚡</div>
+    <div>
+      <div class="name">ACRITEE</div>
+      <div class="sub">Administration</div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="sidebar-nav">
+
+    <div class="nav-section">Principal</div>
+
+    <a href="{{ url_for('admin.dashboard') }}"
+       class="nav-item active">
+      <span class="icon">📊</span> Tableau de bord
+    </a>
+
+    <div class="nav-section">Contenus</div>
+
+    <a href="{{ url_for('admin.articles_list') }}" class="nav-item">
+      <span class="icon">📰</span> Articles
+      {% if stats.get('articles_draft', 0) > 0 %}
+        <span class="nav-badge gold">{{ stats.get('articles_draft', 0) }}</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('admin.publications_list') }}" class="nav-item">
+      <span class="icon">📄</span> Publications
+      {% if stats.get('pubs_pending', 0) > 0 %}
+        <span class="nav-badge">{{ stats.get('pubs_pending', 0) }}</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('admin.projects_list') }}" class="nav-item">
+      <span class="icon">🔬</span> Projets
+    </a>
+
+    <a href="{{ url_for('admin.events_list') }}" class="nav-item">
+      <span class="icon">📅</span> Événements
+    </a>
+
+    <a href="{{ url_for('admin.trainings_list') }}" class="nav-item">
+      <span class="icon">🎓</span> Formations
+    </a>
+
+    <a href="{{ url_for('admin.partners_list') }}" class="nav-item">
+      <span class="icon">🤝</span> Partenaires
+    </a>
+
+    <div class="nav-section">Communication</div>
+
+    <a href="{{ url_for('admin.messages_list') }}" class="nav-item">
+      <span class="icon">✉️</span> Messages
+      {% if stats.get('messages_unread', 0) > 0 %}
+        <span class="nav-badge">{{ stats.get('messages_unread', 0) }}</span>
+      {% endif %}
+    </a>
+
+    <a href="{{ url_for('admin.newsletter_list') }}" class="nav-item">
+      <span class="icon">📧</span> Newsletter
+    </a>
+
+    <div class="nav-section">Compte</div>
+
+    <a href="{{ url_for('auth.change_password') }}" class="nav-item">
+      <span class="icon">🔑</span> Changer MDP
+    </a>
+
+    <a href="{{ url_for('public.index') }}" class="nav-item">
+      <span class="icon">🌐</span> Voir le site
+    </a>
+
+  </nav>
+
+  <!-- Footer sidebar -->
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="user-avatar">
+        {{ current_user.name[0].upper() if current_user.name else 'A' }}
+      </div>
+      <div>
+        <div class="user-name">{{ current_user.name }}</div>
+        <div class="user-role">{{ current_user.role|capitalize }}</div>
+      </div>
+    </div>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout">
+      🚪 Déconnexion
+    </a>
+  </div>
+
+</aside>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     TOPBAR
+     ════════════════════════════════════════════════════════ -->
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+      ☰
+    </button>
+    <span class="topbar-title">📊 Tableau de bord</span>
+  </div>
+  <div class="topbar-actions">
+    <a href="{{ url_for('admin.article_create') }}" class="topbar-btn btn-green">
+      + Nouvel article
+    </a>
+    <a href="{{ url_for('public.index') }}" class="topbar-btn btn-outline-site">
+      🌐 Site public
+    </a>
+  </div>
+</header>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     CONTENU PRINCIPAL
+     ════════════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=True) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash-msg flash-{{ category }}">
+          {{ '✅' if category == 'success' else '❌' if category == 'danger' else 'ℹ️' }}
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- ── STATISTIQUES ───────────────────────────────────────── -->
+  <div class="stats-grid">
+
+    <div class="stat-card green">
+      <div class="stat-icon green">📰</div>
+      <div>
+        <div class="stat-value">{{ stats.get('articles', 0) }}</div>
+        <div class="stat-label">Articles</div>
+        {% if stats.get('articles_draft', 0) > 0 %}
+          <div class="stat-sub warn">{{ stats.get('articles_draft', 0) }} brouillon(s)</div>
+        {% else %}
+          <div class="stat-sub ok">Tout publié ✓</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stat-card blue">
+      <div class="stat-icon blue">📄</div>
+      <div>
+        <div class="stat-value">{{ stats.get('publications', 0) }}</div>
+        <div class="stat-label">Publications</div>
+        {% if stats.get('pubs_pending', 0) > 0 %}
+          <div class="stat-sub warn">{{ stats.get('pubs_pending', 0) }} en attente</div>
+        {% else %}
+          <div class="stat-sub ok">Aucune en attente</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stat-card gold">
+      <div class="stat-icon gold">✉️</div>
+      <div>
+        <div class="stat-value">{{ stats.get('messages_unread', 0) }}</div>
+        <div class="stat-label">Messages non lus</div>
+        <div class="stat-sub {{ 'warn' if stats.get('messages_unread', 0) > 0 else 'ok' }}">
+          {{ 'À traiter' if stats.get('messages_unread', 0) > 0 else 'Tout lu ✓' }}
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-card red">
+      <div class="stat-icon red">📧</div>
+      <div>
+        <div class="stat-value">{{ stats.get('subscribers', 0) }}</div>
+        <div class="stat-label">Abonnés newsletter</div>
+        <div class="stat-sub ok">Actifs</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── STATS SECONDAIRES ──────────────────────────────────── -->
+  <div class="stats-grid" style="margin-bottom:2rem;">
+
+    <div class="stat-card blue">
+      <div class="stat-icon blue">🔬</div>
+      <div>
+        <div class="stat-value">{{ stats.get('projects', 0) }}</div>
+        <div class="stat-label">Projets de recherche</div>
+      </div>
+    </div>
+
+    <div class="stat-card green">
+      <div class="stat-icon green">📅</div>
+      <div>
+        <div class="stat-value">{{ stats.get('events', 0) }}</div>
+        <div class="stat-label">Événements</div>
+      </div>
+    </div>
+
+    <div class="stat-card gold">
+      <div class="stat-icon gold">🎓</div>
+      <div>
+        <div class="stat-value">{{ stats.get('trainings', 0) }}</div>
+        <div class="stat-label">Formations</div>
+      </div>
+    </div>
+
+    <div class="stat-card green">
+      <div class="stat-icon green">🤝</div>
+      <div>
+        <div class="stat-value">{{ stats.get('partners', 0) }}</div>
+        <div class="stat-label">Partenaires</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── SECTION : Messages + Soumissions ──────────────────── -->
+  <div class="section-grid">
+
+    <!-- Messages non lus -->
+    <div class="panel">
+      <div class="panel-header">
+        <h3>✉️ Messages récents</h3>
+        <a href="{{ url_for('admin.messages_list') }}" class="panel-link">Voir tous →</a>
+      </div>
+      {% if recent_messages %}
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Expéditeur</th>
+              <th>Sujet</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for msg in recent_messages %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('admin.message_view', msg_id=msg.id) }}"
+                     style="color:var(--blue);font-weight:600;">
+                    {{ msg.name }}
+                  </a><br>
+                  <small style="color:var(--neutral-500);">{{ msg.email }}</small>
+                </td>
+                <td>{{ msg.subject or '—' }}</td>
+                <td style="font-size:0.78rem;color:var(--neutral-500);">
+                  {{ msg.created_at.strftime('%d/%m %H:%M') }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <span class="emoji">✉️</span>
+          Aucun message non lu
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Soumissions en attente -->
+    <div class="panel">
+      <div class="panel-header">
+        <h3>📄 Soumissions en attente</h3>
+        <a href="{{ url_for('admin.publications_list', status='submitted') }}"
+           class="panel-link">Voir toutes →</a>
+      </div>
+      {% if pending_pubs %}
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Titre</th>
+              <th>Auteur</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pub in pending_pubs %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('admin.publication_view', pub_id=pub.id) }}"
+                     style="color:var(--blue);font-weight:600;font-size:0.82rem;">
+                    {{ pub.title[:45] }}{% if pub.title|length > 45 %}…{% endif %}
+                  </a>
+                </td>
+                <td style="font-size:0.82rem;">
+                  {{ pub.submitter_name or pub.authors[:25] }}
+                </td>
+                <td>
+                  <span class="badge badge-{{ 'gold' if pub.status == 'submitted' else 'blue' }}">
+                    {{ pub.status_label }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <span class="emoji">📄</span>
+          Aucune soumission en attente
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- ── SECTION : Actions rapides + Événements ───────────── -->
+  <div class="section-grid">
+
+    <!-- Actions rapides -->
+    <div class="panel">
+      <div class="panel-header">
+        <h3>⚡ Actions rapides</h3>
+      </div>
+      <div class="quick-actions">
+        <a href="{{ url_for('admin.article_create') }}" class="quick-btn">
+          <span class="qi">📝</span> Nouvel article
+        </a>
+        <a href="{{ url_for('admin.project_create') }}" class="quick-btn">
+          <span class="qi">🔬</span> Nouveau projet
+        </a>
+        <a href="{{ url_for('admin.event_create') }}" class="quick-btn">
+          <span class="qi">📅</span> Nouvel événement
+        </a>
+        <a href="{{ url_for('admin.training_create') }}" class="quick-btn">
+          <span class="qi">🎓</span> Nouvelle formation
+        </a>
+        <a href="{{ url_for('admin.partner_create') }}" class="quick-btn">
+          <span class="qi">🤝</span> Nouveau partenaire
+        </a>
+        <a href="{{ url_for('admin.publications_list', status='submitted') }}" class="quick-btn">
+          <span class="qi">✅</span> Valider articles
+        </a>
+        <a href="{{ url_for('admin.messages_list') }}" class="quick-btn">
+          <span class="qi">✉️</span> Messages
+        </a>
+        <a href="{{ url_for('admin.newsletter_export') }}" class="quick-btn">
+          <span class="qi">📧</span> Export CSV
+        </a>
+        <a href="{{ url_for('auth.change_password') }}" class="quick-btn">
+          <span class="qi">🔑</span> Mon MDP
+        </a>
+      </div>
+    </div>
+
+    <!-- Prochains événements -->
+    <div class="panel">
+      <div class="panel-header">
+        <h3>📅 Prochains événements</h3>
+        <a href="{{ url_for('admin.events_list') }}" class="panel-link">Gérer →</a>
+      </div>
+      {% if upcoming %}
+        <table class="data-table">
+          <thead>
+            <tr><th>Événement</th><th>Date</th><th>Type</th></tr>
+          </thead>
+          <tbody>
+            {% for evt in upcoming %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('admin.event_edit', evt_id=evt.id) }}"
+                     style="color:var(--blue);font-weight:600;font-size:0.85rem;">
+                    {{ evt.title[:40] }}{% if evt.title|length > 40 %}…{% endif %}
+                  </a>
+                </td>
+                <td style="font-size:0.82rem;white-space:nowrap;">
+                  {{ evt.date.strftime('%d/%m/%Y') }}
+                </td>
+                <td>
+                  <span class="badge badge-{{ 'blue' if evt.event_type == 'colloque' else 'green' }}">
+                    {{ evt.type_label }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <span class="emoji">📅</span>
+          Aucun événement à venir
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- ── STATS PUBLICATIONS ─────────────────────────────────── -->
+  <div class="panel" style="margin-bottom:2rem;">
+    <div class="panel-header">
+      <h3>📊 Publications — Répartition par statut</h3>
+      <a href="{{ url_for('admin.publications_list') }}" class="panel-link">
+        Gérer toutes →
+      </a>
+    </div>
+    {% set total = stats.get('pub_stats', {}).get('total', 0) or 1 %}
+    {% for label, key, color in [
+        ('Soumises',   'submitted',  '#e8b84b'),
+        ('En révision','in_review',  '#1a78be'),
+        ('Acceptées',  'accepted',   '#22a362'),
+        ('Publiées',   'published',  '#155c38'),
+        ('Rejetées',   'rejected',   '#e53e3e')
+    ] %}
+      <div class="pub-stat-row">
+        <div class="pub-stat-label">{{ label }}</div>
+        <div class="pub-stat-bar-wrap">
+          <div class="pub-stat-bar"
+               style="width:{{ (stats.get('pub_stats', {}).get(key, 0) / total * 100)|round }}%;background:{{ color }};"></div>
+        </div>
+        <div class="pub-stat-count">{{ stats.get('pub_stats', {}).get(key, 0) }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+</main>
+
+<script>
+  // Ferme la sidebar mobile au clic en dehors
+  document.addEventListener('click', function(e) {
+    const sidebar = document.getElementById('sidebar');
+    if (window.innerWidth <= 768 &&
+        sidebar.classList.contains('open') &&
+        !sidebar.contains(e.target) &&
+        !e.target.closest('.sidebar-toggle')) {
+      sidebar.classList.remove('open');
+    }
+  });
+</script>
+
+</body>
+</html>
